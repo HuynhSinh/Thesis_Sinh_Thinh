@@ -1,0 +1,34 @@
+# PDF gốc (sách, bài báo) — không commit, chỉ giữ thư mục rỗng
+references/pdf/*
+!references/pdf/.gitkeep
+
+# Hệ điều hành / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Node (web app)
+node_modules/
+dist/
+build/
+
+# Biến môi trường, bí mật
+.env
+.env.*
+
+# Cấu hình Claude Code cá nhân
+.claude/settings.local.json
+
+# Toàn văn chuyển từ PDF (bản quyền) — không commit, chỉ giữ mục lục *.toc.md
+# Tạo lại bằng: python references/pdf_to_md.py
+references/md/*.md
+!references/md/*.toc.md
