@@ -1,194 +1,183 @@
-"""Bước 2: tạo data/processed/features.parquet, mỗi client_id một dòng.
+"""Bước 2 (Dunnhumby): bảng đặc trưng cho mô hình uplift.
 
 Chạy từ gốc repo: python -m src.data_driven.features
-Đọc data/raw/purchases.csv, clients.csv, uplift_train.csv.
 
-- purchases.csv (~4,5 GB) được đọc bằng polars scan_csv + streaming, không nạp hết vào RAM.
-- purchase_sum và điểm lặp lại theo từng dòng sản phẩm -> gộp theo transaction_id trước,
-  rồi mới gộp theo client_id.
-- Ngày mốc = transaction_datetime lớn nhất trong purchases.csv.
-- first_redeem_date chỉ dùng để tạo cờ 0/1 "đã dùng điểm trước ngày mốc" (tránh rò rỉ dữ liệu).
+Đầu vào:
+  data/interim/dunnhumby_thinh/hh_campaign.csv  [Thịnh] 2.500 hộ x 30 chiến dịch = 75.000 cặp (hộ, chiến dịch):
+      TREATED (T), kết quả trong cửa sổ chiến dịch (SPEND_PER_WEEK = Y), đặc trưng PRE_* (56 ngày trước START_DAY),
+      PRE_RECENCY, PAST_CAMPAIGNS, PAST_REDEMPTIONS, OTHER_ACTIVE_CAMPAIGNS, nhân khẩu học DEMO_*.
+  data/raw/dunnhumby/  transaction_data, campaign_table, campaign_desc, coupon_redempt.
+Thêm (tuần 3): R, F, M, S, hạng tính tại START_DAY của từng chiến dịch, chỉ dùng giao dịch DAY < START_DAY.
+
+Đầu ra (TỪNG HỘ -> chỉ local, data/processed/ho/ nằm trong .gitignore):
+  ho/features_train.parquet  75.000 dòng: household_key, CAMPAIGN, T, Y, đặc trưng   -> huấn luyện (run.py)
+  ho/features_score.parquet   2.500 dòng: household_key, đặc trưng tại ngày ref = DAY lớn nhất + 1 cho một
+                              chiến dịch GIẢ ĐỊNH (loại, độ dài cửa sổ trong src/config.py)  -> uplift từng hộ
+Đặc trưng tại ngày ref tính lại bằng ĐÚNG công thức của Thịnh (hàm dac_trung_truoc); hàm kiem_tra_tai_tao()
+so sánh công thức này với hh_campaign.csv trên cả 75.000 dòng và in sai lệch lớn nhất.
 """
 import sys
 import time
-from datetime import timedelta
-import polars as pl
 
-from src.paths import DATA_PROCESSED, DATA_RAW
+import numpy as np
+import pandas as pd
 
-sys.stdout.reconfigure(encoding="utf-8")  # in tiếng Việt / bảng polars không lỗi bảng mã trên Windows
+from src import config as C
+from src import dunnhumby as dh
+from src.model_driven.rfm import rfm_tai_ngay
+from src.paths import DATA_HO, tao_thu_muc
 
-PURCHASES = DATA_RAW / "purchases.csv"
-CLIENTS = DATA_RAW / "clients.csv"
-TRAIN = DATA_RAW / "uplift_train.csv"
-OUT = DATA_PROCESSED / "features.parquet"
-
-FMT = "%Y-%m-%d %H:%M:%S"
-AGE_MIN, AGE_MAX = 14, 90
-WINDOW_DAYS = 30
-
-PURCHASE_TYPES = {
-    "client_id": pl.String,
-    "transaction_id": pl.String,
-    "transaction_datetime": pl.String,
-    "regular_points_received": pl.Float64,
-    "express_points_received": pl.Float64,
-    "regular_points_spent": pl.Float64,
-    "express_points_spent": pl.Float64,
-    "purchase_sum": pl.Float64,
-    "store_id": pl.String,
-}
+ID_COLS = ["household_key", "CAMPAIGN"]
+PRE_COLS = ["PRE_SPEND", "PRE_BASKETS", "PRE_AVG_BASKET", "PRE_DISTINCT_PRODUCTS", "PRE_DISCOUNT_SHARE",
+            "PRE_RECENCY", "PAST_CAMPAIGNS", "PAST_REDEMPTIONS"]
+NUM_COLS = ["WINDOW_DAYS", "OTHER_ACTIVE_CAMPAIGNS", *PRE_COLS, "HAS_DEMO"]
+RFM_COLS = ["recency_days", "frequency", "monetary", "R", "F", "M", "S", "tier"]
+DEMO_COLS = ["DEMO_CLASSIFICATION_1", "DEMO_CLASSIFICATION_2", "DEMO_CLASSIFICATION_3", "DEMO_HOMEOWNER_DESC",
+             "DEMO_CLASSIFICATION_5", "DEMO_CLASSIFICATION_4", "DEMO_KID_CATEGORY_DESC"]
+TYPES = ["TypeA", "TypeB", "TypeC"]
+# Không dùng làm đặc trưng: kết quả (SPEND, BASKETS, SPEND_PER_WEEK, COUPON_PRODUCT_SPEND, REDEEMED) và
+# PRE_COUPON_PRODUCT_SPEND (phụ thuộc danh sách sản phẩm của từng chiến dịch, không có cho chiến dịch giả định).
 
 
-def build_transactions() -> pl.DataFrame:
-    """Đọc streaming purchases.csv và gộp về mức giao dịch (một dòng mỗi transaction_id)."""
-    lf = pl.scan_csv(PURCHASES, schema_overrides=PURCHASE_TYPES)
-    print("Cột trong purchases.csv:", lf.collect_schema().names())
+# ----------------------------------------------------------------------------- công thức của Thịnh
+def dac_trung_truoc(tx: pd.DataFrame, camp: pd.DataFrame, red: pd.DataFrame, ref: int,
+                    households, window: int = C.PRE_WINDOW_DAYS) -> pd.DataFrame:
+    """Các cột PRE_*, PAST_* của hh_campaign.csv tính tại ngày ref (chỉ dùng DAY < ref).
 
-    num = lambda c: pl.col(c).fill_null(0.0)
-    return (
-        lf.select(list(PURCHASE_TYPES))
-        .with_columns(
-            pl.col("transaction_datetime").str.to_datetime(FMT),
-            (num("regular_points_received") + num("express_points_received")).alias("pts_recv"),
-            (num("regular_points_spent") + num("express_points_spent")).alias("pts_spent"),
-        )
-        .group_by("client_id", "transaction_id")
-        .agg(
-            pl.len().alias("n_rows"),
-            pl.col("transaction_datetime").max().alias("dt"),
-            pl.col("transaction_datetime").min().alias("dt_min"),
-            pl.col("purchase_sum").max(),
-            pl.col("purchase_sum").min().alias("purchase_sum_min"),
-            pl.col("pts_recv").max(),
-            pl.col("pts_recv").min().alias("pts_recv_min"),
-            pl.col("pts_spent").max(),
-            pl.col("pts_spent").min().alias("pts_spent_min"),
-            pl.col("store_id").first(),
-        )
-        .collect(engine="streaming")
-    )
-
-
-def check_transactions(trn: pl.DataFrame) -> None:
-    """In các kiểm tra: số dòng, số giao dịch, giá trị có thật sự lặp lại trong một đơn không."""
-    print(f"  Số dòng purchases.csv (dòng sản phẩm): {trn['n_rows'].sum():,}")
-    print(f"  Số giao dịch (client_id, transaction_id): {trn.height:,}")
-    print(f"  transaction_id khác nhau: {trn['transaction_id'].n_unique():,}")
-    for col in ["dt", "purchase_sum", "pts_recv", "pts_spent"]:
-        lo = "dt_min" if col == "dt" else f"{col}_min"
-        bad = trn.filter(pl.col(col) != pl.col(lo)).height
-        print(f"  Giao dịch có '{col}' không đồng nhất giữa các dòng sản phẩm: {bad:,}")
-    print(f"  purchase_sum thiếu: {trn['purchase_sum'].null_count():,}")
-    print(f"  Khoảng điểm nhận / giao dịch: [{trn['pts_recv'].min()}, {trn['pts_recv'].max()}]")
-    print(f"  Khoảng điểm dùng / giao dịch (giá trị gốc): "
-          f"[{trn['pts_spent_min'].min()}, {trn['pts_spent'].max()}]")
+    tx: giao dịch đã đổi dấu giảm giá; camp: campaign_table + START_DAY; red: coupon_redempt.
+    PRE_* trên cửa sổ [ref - window, ref); PRE_DISCOUNT_SHARE = giảm / (doanh thu + giảm), giảm = RETAIL + COUPON +
+    COUPON_MATCH; PRE_RECENCY = ref - DAY mua cuối (mọi lịch sử trước ref); PAST_CAMPAIGNS = số chiến dịch được gửi
+    có START_DAY < ref; PAST_REDEMPTIONS = số lượt đổi coupon có DAY < ref.
+    """
+    out = pd.DataFrame({"household_key": pd.unique(np.asarray(households))})
+    w = tx[(tx["DAY"] >= ref - window) & (tx["DAY"] < ref)]
+    disc = (w["RETAIL_DISC"].astype(float) + w["COUPON_DISC"] + w["COUPON_MATCH_DISC"])
+    g = w.assign(_disc=disc, _sales=w["SALES_VALUE"].astype(float)).groupby("household_key").agg(
+        PRE_SPEND=("_sales", "sum"), PRE_BASKETS=("BASKET_ID", "nunique"),
+        PRE_DISTINCT_PRODUCTS=("PRODUCT_ID", "nunique"), _disc=("_disc", "sum"))
+    g["PRE_AVG_BASKET"] = g["PRE_SPEND"] / g["PRE_BASKETS"]
+    g["PRE_DISCOUNT_SHARE"] = g["_disc"] / (g["PRE_SPEND"] + g["_disc"])
+    last = tx.loc[tx["DAY"] < ref].groupby("household_key")["DAY"].max()
+    out = out.merge(g.drop(columns="_disc"), on="household_key", how="left")
+    out["PRE_RECENCY"] = out["household_key"].map(ref - last)
+    out["PAST_CAMPAIGNS"] = out["household_key"].map(
+        camp.loc[camp["START_DAY"] < ref].groupby("household_key").size()).fillna(0).astype(int)
+    out["PAST_REDEMPTIONS"] = out["household_key"].map(
+        red.loc[red["DAY"] < ref].groupby("household_key").size()).fillna(0).astype(int)
+    out[["PRE_SPEND", "PRE_BASKETS", "PRE_DISTINCT_PRODUCTS"]] = \
+        out[["PRE_SPEND", "PRE_BASKETS", "PRE_DISTINCT_PRODUCTS"]].fillna(0)
+    return out
 
 
-def client_purchase_features(trn: pl.DataFrame, ref) -> pl.DataFrame:
-    cutoff = ref - timedelta(days=WINDOW_DAYS)
-    return (
-        trn.group_by("client_id")
-        .agg(
-            pl.col("dt").max().alias("last_dt"),
-            pl.len().alias("n_purchases"),
-            pl.col("purchase_sum").sum().alias("total_spend"),
-            (pl.col("dt") > cutoff).sum().alias("n_purchases_30d"),
-            pl.col("pts_recv").sum().alias("points_received"),
-            pl.col("pts_spent").abs().sum().alias("points_spent"),
-            pl.col("store_id").drop_nulls().n_unique().alias("n_stores"),
-        )
-        .with_columns(
-            (pl.lit(ref) - pl.col("last_dt")).dt.total_days().alias("recency_days"),
-            (pl.col("total_spend") / pl.col("n_purchases")).alias("avg_spend"),
-        )
-        .drop("last_dt")
-    )
+def _bang_goc():
+    tx = dh.doc_giao_dich()
+    ct = dh.doc_bang("campaign_table")
+    cd = dh.doc_bang("campaign_desc")
+    camp = ct.merge(cd[["CAMPAIGN", "START_DAY", "END_DAY"]], on="CAMPAIGN")
+    red = dh.doc_bang("coupon_redempt")
+    return tx, camp, cd, red
 
 
-def client_features(ref) -> pl.DataFrame:
-    cl = pl.read_csv(
-        CLIENTS,
-        schema_overrides={"client_id": pl.String, "first_issue_date": pl.String,
-                          "first_redeem_date": pl.String, "age": pl.Float64, "gender": pl.String},
-    )
-    print("Cột trong clients.csv:", cl.columns)
-    cl = cl.with_columns(
-        pl.col("first_issue_date").str.to_datetime(FMT),
-        pl.col("first_redeem_date").str.to_datetime(FMT),
-    )
+def kiem_tra_tai_tao(hc: pd.DataFrame, tx, camp, red) -> pd.DataFrame:
+    """So sánh dac_trung_truoc() với các cột của Thịnh trên mọi dòng. Trả về sai lệch lớn nhất mỗi cột."""
+    rows = []
+    for s, g in hc.groupby("START_DAY"):
+        f = dac_trung_truoc(tx, camp, red, int(s), g["household_key"])
+        rows.append(g[["household_key", "CAMPAIGN"]].merge(f, on="household_key"))
+    mine = pd.concat(rows).set_index(ID_COLS).sort_index()
+    theirs = hc.set_index(ID_COLS).sort_index()
+    out = []
+    for c in PRE_COLS:
+        d = (mine[c] - theirs[c]).abs()
+        both_nan = mine[c].isna() & theirs[c].isna()
+        out.append(dict(cot=c, sai_lech_max=float(d.max()), so_dong_lech=int(((d > 0.011) & ~both_nan).sum()),
+                        nan_khac_nhau=int((mine[c].isna() != theirs[c].isna()).sum())))
+    return pd.DataFrame(out)
 
-    valid_age = pl.col("age").is_between(AGE_MIN, AGE_MAX)
-    age_median = cl.filter(valid_age)["age"].median()
-    n_bad_age = cl.filter(~valid_age.fill_null(False)).height
-    n_future_redeem = cl.filter(pl.col("first_redeem_date") > ref).height
-    print(f"  Số khách: {cl.height:,}")
-    print(f"  Tuổi ngoài [{AGE_MIN}, {AGE_MAX}] hoặc thiếu: {n_bad_age:,} -> điền trung vị = {age_median}")
-    print(f"  Giới tính: {dict(cl['gender'].value_counts().iter_rows())}")
-    print(f"  first_redeem_date SAU ngày mốc (bị loại, chỉ giữ cờ): {n_future_redeem:,}")
-    print(f"  first_issue_date thiếu: {cl['first_issue_date'].null_count():,}, "
-          f"sau ngày mốc: {cl.filter(pl.col('first_issue_date') > ref).height:,}")
 
-    cl = cl.with_columns(
-        (~valid_age).fill_null(True).cast(pl.Int8).alias("age_missing"),
-        pl.when(valid_age).then(pl.col("age")).otherwise(age_median).alias("age"),
-        (pl.lit(ref) - pl.col("first_issue_date")).dt.total_days().alias("days_since_first_issue"),
-        (pl.col("first_redeem_date").is_not_null() & (pl.col("first_redeem_date") < ref))
-        .fill_null(False).cast(pl.Int8).alias("redeemed_before_ref"),
-    )
-    dummies = cl.select("gender").to_dummies().cast(pl.Int8)
-    return pl.concat([cl.drop("gender", "first_issue_date", "first_redeem_date"), dummies],
-                     how="horizontal")
+# ----------------------------------------------------------------------------- bảng đặc trưng
+def _rfm_cot(tx_gio: pd.DataFrame, ref: int, households) -> pd.DataFrame:
+    h = rfm_tai_ngay(tx_gio, ref, households)[["household_key", *RFM_COLS]]
+    return h.rename(columns={c: f"RFM_{c}" for c in RFM_COLS})
+
+
+def _lam_sach(df: pd.DataFrame, demo_levels: dict) -> pd.DataFrame:
+    """Điền thiếu và mã hóa one-hot (loại chiến dịch, nhân khẩu học) cho cả bảng train và score."""
+    df = df.copy()
+    df["PRE_AVG_BASKET"] = df["PRE_AVG_BASKET"].fillna(0.0)          # chưa mua trong 56 ngày
+    df["PRE_DISCOUNT_SHARE"] = df["PRE_DISCOUNT_SHARE"].fillna(0.0)
+    df["PRE_RECENCY"] = df["PRE_RECENCY"].fillna(df["RFM_recency_days"])  # chưa từng mua: = số ngày từ đầu dữ liệu
+    for t in TYPES:
+        df[f"TYPE_{t}"] = (df["CAMPAIGN_TYPE"] == t).astype(np.int8)
+    for c, levels in demo_levels.items():
+        for v in levels:
+            df[f"{c}={v}"] = (df[c] == v).astype(np.int8)
+    return df.drop(columns=["CAMPAIGN_TYPE", *DEMO_COLS])
+
+
+def feature_columns(df: pd.DataFrame) -> list[str]:
+    skip = {"household_key", "CAMPAIGN", "T", "Y"}
+    return [c for c in df.columns if c not in skip]
+
+
+def build(verbose: bool = True):
+    """Trả về (train, score, kiem_tra, thong_tin)."""
+    t0 = time.time()
+    hc = dh.doc_thinh("hh_campaign")
+    tx, camp, cd, red = _bang_goc()
+    hh = np.sort(hc["household_key"].unique())
+    ref = int(tx["DAY"].max()) + 1
+
+    # giỏ hàng (mỗi BASKET_ID một dòng) để tính RFM nhanh ở nhiều mốc
+    gio = (tx.groupby(["household_key", "BASKET_ID"], sort=False)
+             .agg(DAY=("DAY", "min"), SALES_VALUE=("SALES_VALUE", "sum")).reset_index())
+
+    # --- train: 75.000 cặp + RFM tại START_DAY
+    rfm_start = pd.concat([_rfm_cot(gio, int(s), hh).assign(START_DAY=int(s))
+                           for s in sorted(hc["START_DAY"].unique())])
+    train = hc.merge(rfm_start, on=["household_key", "START_DAY"], how="left", validate="many_to_one")
+    train = train.rename(columns={"TREATED": "T", C.OUTCOME: "Y"})
+    demo_levels = {c: sorted(hc[c].dropna().unique()) for c in DEMO_COLS}
+    keep = [*ID_COLS, "T", "Y", "CAMPAIGN_TYPE", *NUM_COLS, *[f"RFM_{c}" for c in RFM_COLS], *DEMO_COLS]
+    train = _lam_sach(train[keep], demo_levels)
+
+    # --- score: mỗi hộ một dòng tại ngày ref, chiến dịch GIẢ ĐỊNH
+    win = (cd["END_DAY"] - cd["START_DAY"] + 1)[cd["DESCRIPTION"] == C.SCORING_CAMPAIGN_TYPE]
+    window_days = int(win.median())
+    demo = hc.groupby("household_key")[[*DEMO_COLS, "HAS_DEMO"]].first().reset_index()
+    score = (dac_trung_truoc(tx, camp, red, ref, hh)
+             .merge(_rfm_cot(gio, ref, hh), on="household_key")
+             .merge(demo, on="household_key"))
+    score["WINDOW_DAYS"] = window_days
+    score["OTHER_ACTIVE_CAMPAIGNS"] = C.SCORING_OTHER_ACTIVE
+    score["CAMPAIGN_TYPE"] = C.SCORING_CAMPAIGN_TYPE
+    score = _lam_sach(score[["household_key", "CAMPAIGN_TYPE", *NUM_COLS, *[f"RFM_{c}" for c in RFM_COLS],
+                             *DEMO_COLS]], demo_levels)
+    cols = feature_columns(train)
+    score = score[["household_key", *cols]]
+
+    kiem_tra = kiem_tra_tai_tao(hc, tx, camp, red)
+    info = dict(ref=ref, window_days=window_days, n_train=len(train), n_score=len(score), n_features=len(cols),
+                giay=round(time.time() - t0, 1))
+    if verbose:
+        print(f"Train: {len(train):,} cặp (hộ, chiến dịch), T=1 {train['T'].mean():.2%}, "
+              f"Y = {C.OUTCOME} TB {train['Y'].mean():.2f}")
+        print(f"Score: {len(score):,} hộ tại ref = {ref}; chiến dịch giả định {C.SCORING_CAMPAIGN_TYPE}, "
+              f"cửa sổ {window_days} ngày (trung vị {C.SCORING_CAMPAIGN_TYPE}), OTHER_ACTIVE = {C.SCORING_OTHER_ACTIVE}")
+        print(f"{len(cols)} đặc trưng: {cols}")
+        print("\nKiểm tra tái tạo công thức PRE_* của Thịnh trên 75.000 dòng (sai lệch tuyệt đối):")
+        print(kiem_tra.to_string(index=False))
+        assert not train[cols].isna().any().any() and not score[cols].isna().any().any(), "còn ô trống"
+    return train, score, kiem_tra, info
 
 
 def main() -> None:
-    t0 = time.time()
-    print("== Gộp purchases.csv theo giao dịch (streaming) ==")
-    trn = build_transactions()
-    print(f"  Xong sau {time.time() - t0:.0f} giây")
-    check_transactions(trn)
-
-    ref = trn["dt"].max()
-    print(f"\nNgày mốc (transaction_datetime lớn nhất): {ref}")
-
-    print("\n== Đặc trưng mua hàng theo client_id ==")
-    purch = client_purchase_features(trn, ref)
-    del trn
-    print(f"  Số khách có giao dịch: {purch.height:,}")
-
-    print("\n== Đặc trưng từ clients.csv ==")
-    cl = client_features(ref)
-
-    feats = cl.join(purch, on="client_id", how="left")
-    no_purch = feats["n_purchases"].null_count()
-    print(f"\nKhách không có giao dịch nào: {no_purch:,}")
-    print(f"Khách có giao dịch nhưng không có trong clients.csv: "
-          f"{purch.join(cl, on='client_id', how='anti').height:,}")
-    feats = feats.with_columns(
-        pl.col("n_purchases", "total_spend", "n_purchases_30d", "points_received",
-               "points_spent", "n_stores", "avg_spend").fill_null(0),
-        # chưa từng mua: coi lần "mua cuối" là lúc nhận thẻ
-        pl.col("recency_days").fill_null(pl.col("days_since_first_issue")),
-    )
-
-    order = ["client_id", "age", "age_missing", "gender_F", "gender_M", "gender_U",
-             "days_since_first_issue", "redeemed_before_ref", "recency_days", "n_purchases",
-             "total_spend", "avg_spend", "n_purchases_30d", "points_received", "points_spent",
-             "n_stores"]
-    extra = [c for c in feats.columns if c not in order]  # ví dụ gender_null nếu có
-    feats = feats.select(order + extra)
-
-    assert feats["client_id"].is_unique().all(), "client_id bị trùng"
-    train_ids = pl.read_csv(TRAIN, columns=["client_id"])
-    missing_train = train_ids.join(feats, on="client_id", how="anti").height
-    print(f"Khách trong uplift_train.csv không có đặc trưng: {missing_train:,}")
-    print(f"Ô trống còn lại: {feats.null_count().sum_horizontal().item():,}")
-
-    feats.write_parquet(OUT)
-    print(f"\nĐã lưu {OUT} : {feats.height:,} dòng x {feats.width} cột "
-          f"(tổng thời gian {time.time() - t0:.0f} giây)")
-    with pl.Config(tbl_cols=-1, tbl_width_chars=250, float_precision=2):
-        print(feats.drop("client_id").describe())
+    sys.stdout.reconfigure(encoding="utf-8")
+    tao_thu_muc()
+    train, score, kiem_tra, info = build()
+    train.to_parquet(DATA_HO / "features_train.parquet", index=False)
+    score.to_parquet(DATA_HO / "features_score.parquet", index=False)
+    print(f"\nĐã lưu data/processed/ho/features_train.parquet, features_score.parquet ({info['giay']} giây)")
 
 
 if __name__ == "__main__":

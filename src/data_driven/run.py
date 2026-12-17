@@ -1,4 +1,12 @@
-"""Bước 3 + 4: so sánh X-learner và DR-learner (EconML) trên X5 RetailHero.
+"""Bước 3 + 4: so sánh X-learner và DR-learner (EconML) trên Dunnhumby "The Complete Journey".
+
+Tuần 3 (thay đổi ghi trong notes/thay-doi-phan-A-tuan-3.md): chỉ đổi đầu vào / đầu ra từ X5 sang Dunnhumby,
+thuật toán giữ nguyên. Đơn vị quan sát = cặp (hộ, chiến dịch) trong hh_campaign.csv của Thịnh (75.000 cặp):
+  T = TREATED (hộ được gửi chiến dịch), Y = SPEND_PER_WEEK (chi tiêu USD/tuần trong cửa sổ chiến dịch).
+Mỗi hộ có 30 dòng nên fold chia theo HỘ (StratifiedGroupKFold), phân tầng theo T và Y > 0.
+Thêm Bước 4b: fit X-learner và DR-learner trên toàn bộ 75.000 cặp, dự đoán uplift cho mỗi hộ tại ngày
+ref = DAY lớn nhất + 1 (chiến dịch giả định, xem src/config.py) -> data/processed/ho/hh_uplift.csv.
+Dữ liệu Dunnhumby là dữ liệu QUAN SÁT (việc gửi không ngẫu nhiên) nên Qini dưới đây chỉ mang tính tham khảo.
 
 Bước 3: 5 fold chung (stratify theo T và Y, seed cố định) cho mọi mô hình, dự đoán uplift out-of-fold.
   - X-learner : XLearner(models=LGBM, cate_models=LGBM, propensity_model=LogReg)
@@ -8,15 +16,16 @@ Bước 3: 5 fold chung (stratify theo T và Y, seed cố định) cho mọi mô
 Bước 4: đổi điểm thành thứ hạng phần trăm trong từng fold -> Qini và uplift ở top 30%,
   bootstrap theo cặp 500 lần cho khoảng tin cậy 95% của Qini(DR) - Qini(X).
 
-Định nghĩa Qini dùng ở đây (đơn vị: tỷ lệ trên tổng số khách nhóm T):
+Định nghĩa Qini dùng ở đây (đơn vị: USD/tuần trên mỗi cặp nhóm T; X5: tỷ lệ trên tổng số khách nhóm T):
   Q(phi) = [Y_T(phi) - Y_C(phi) * N_T(phi) / N_C(phi)] / N_T
-  với phi = tỷ lệ khách được nhắm (xếp theo điểm giảm dần), Y_T/Y_C = số người mua trong nhóm T/C,
+  với phi = tỷ lệ cặp được nhắm (xếp theo điểm giảm dần), Y_T/Y_C = tổng Y trong nhóm T/C,
   N_T/N_C = số khách nhóm T/C nằm trong phần được nhắm. Q(1) = ATE.
   Hệ số Qini = diện tích dưới Q(phi) trừ diện tích dưới đường ngẫu nhiên (0,0)-(1,Q(1)).
 
-Chạy từ gốc repo: python -m src.data_driven.run
-Đọc data/processed/features.parquet, data/raw/uplift_train.csv; ghi kết quả vào
-data/processed/ và hình vào outputs/figures/.
+Chạy từ gốc repo: python -m src.data_driven.run   (sau python -m src.data_driven.features)
+Đọc data/processed/ho/features_train.parquet, features_score.parquet; ghi kết quả tổng hợp vào data/processed/
+(results.csv, promethee_matrix.csv, promethee_criteria.csv), kết quả từng hộ vào data/processed/ho/
+(predictions_pairs.csv, hh_uplift.csv - chỉ local) và hình vào outputs/figures/qini.png.
 """
 import sys
 import time
@@ -31,11 +40,12 @@ from econml.dr import DRLearner
 from econml.metalearners import XLearner
 from lightgbm import LGBMRegressor
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from src.paths import DATA_PROCESSED, DATA_RAW, FIGURES
+from src.config import OUTCOME
+from src.paths import DATA_HO, DATA_PROCESSED, FIGURES, tao_thu_muc
 
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -60,15 +70,16 @@ def logreg():
 
 # ----------------------------------------------------------------------------- dữ liệu
 def load_data():
-    feats = pd.read_parquet(DATA_PROCESSED / "features.parquet")
-    train = pd.read_csv(DATA_RAW / "uplift_train.csv")
-    df = train.merge(feats, on="client_id", how="left", validate="one_to_one")
-    feat_cols = [c for c in feats.columns if c != "client_id"]
-    assert len(df) == 200_039 and not df[feat_cols].isna().any().any()
+    """Bảng huấn luyện (cặp hộ, chiến dịch) và bảng chấm điểm (mỗi hộ một dòng) từ features.py."""
+    df = pd.read_parquet(DATA_HO / "features_train.parquet")
+    score = pd.read_parquet(DATA_HO / "features_score.parquet")
+    feat_cols = [c for c in df.columns if c not in ("household_key", "CAMPAIGN", "T", "Y")]
+    assert len(df) == 75_000 and not df[feat_cols].isna().any().any()
+    assert list(score.columns[1:]) == feat_cols and not score[feat_cols].isna().any().any()
     X = df[feat_cols].to_numpy(dtype=float)
-    T = df["treatment_flg"].to_numpy(dtype=int)
-    Y = df["target"].to_numpy(dtype=float)
-    return df["client_id"].to_numpy(), X, T, Y, feat_cols
+    T = df["T"].to_numpy(dtype=int)
+    Y = df["Y"].to_numpy(dtype=float)
+    return df[["household_key", "CAMPAIGN"]], X, T, Y, feat_cols, score
 
 
 # ----------------------------------------------------------------------------- bước 3
@@ -100,17 +111,28 @@ def fit_predict(X_tr, T_tr, Y_tr, X_te, rng):
     return preds, secs
 
 
-def cross_fit(X, T, Y):
+def fit_full_predict(X, T, Y, X_score):
+    """Bước 4b (thêm ở tuần 3): fit X-learner và DR-learner (cùng cấu hình Bước 3) trên toàn bộ dữ liệu,
+    dự đoán uplift cho bảng chấm điểm (mỗi hộ một dòng)."""
+    x_est = XLearner(models=lgbm(), cate_models=lgbm(), propensity_model=logreg())
+    x_est.fit(Y, T, X=X)
+    dr_est = DRLearner(model_propensity=logreg(), model_regression=lgbm(), model_final=lgbm(),
+                       min_propensity=0.02, cv=5, random_state=SEED)
+    dr_est.fit(Y, T, X=X)
+    return {X_L: np.ravel(x_est.effect(X_score)), DR_L: np.ravel(dr_est.effect(X_score))}
+
+
+def cross_fit(X, T, Y, groups):
     n = len(Y)
-    strata = 2 * T + Y.astype(int)  # 4 nhóm (T, Y)
-    skf = StratifiedKFold(n_splits=N_FOLDS, shuffle=True, random_state=SEED)
+    strata = 2 * T + (Y > 0).astype(int)  # 4 nhóm (T, Y > 0); Y liên tục nên dùng Y > 0
+    skf = StratifiedGroupKFold(n_splits=N_FOLDS, shuffle=True, random_state=SEED)  # mọi dòng của một hộ cùng fold
     rng = np.random.default_rng(SEED)
     fold = np.empty(n, dtype=int)
     raw = {m: np.empty(n) for m in MODELS}
     rank = {m: np.empty(n) for m in MODELS}
     fit_secs = {m: [] for m in MODELS}
 
-    for k, (tr, te) in enumerate(skf.split(X, strata)):
+    for k, (tr, te) in enumerate(skf.split(X, strata, groups)):
         t0 = time.time()
         preds, secs = fit_predict(X[tr], T[tr], Y[tr], X[te], rng)
         for m in MODELS:
@@ -119,7 +141,7 @@ def cross_fit(X, T, Y):
         for m, p in preds.items():
             raw[m][te] = p
             rank[m][te] = pd.Series(p).rank(pct=True).to_numpy()  # thứ hạng % trong fold
-        print(f"  Fold {k + 1}: n_test={len(te):,}, T=1 {T[te].mean():.2%}, Y=1 {Y[te].mean():.2%}, "
+        print(f"  Fold {k + 1}: n_test={len(te):,}, T=1 {T[te].mean():.2%}, Y TB {Y[te].mean():.2f}, "
               f"uplift TB X={preds[X_L].mean():+.4f}, DR={preds[DR_L].mean():+.4f} "
               f"({time.time() - t0:.0f} giây)")
     return fold, raw, rank, fit_secs
@@ -209,11 +231,11 @@ def evaluate(rank, fold, T, Y):
 
 # ----------------------------------------------------------------------------- PROMETHEE
 CRITERIA_INFO = [  # (cột, mô tả, hướng, đơn vị)
-    ("qini", "Hệ số Qini trên toàn bộ dự đoán out-of-fold", "max", "tỷ lệ"),
-    ("uplift_top10", "Uplift thực tế trong 10% khách xếp cao nhất", "max", "tỷ lệ"),
-    ("uplift_top30", "Uplift thực tế trong 30% khách xếp cao nhất", "max", "tỷ lệ"),
-    ("qini_ci_width", "Độ rộng KTC 95% bootstrap của Qini (độ chính xác ước lượng)", "min", "tỷ lệ"),
-    ("qini_fold_std", "Độ lệch chuẩn Qini giữa 5 fold (độ ổn định)", "min", "tỷ lệ"),
+    ("qini", "Hệ số Qini trên toàn bộ dự đoán out-of-fold", "max", "USD/tuần"),
+    ("uplift_top10", "Uplift thực tế trong 10% cặp xếp cao nhất", "max", "USD/tuần"),
+    ("uplift_top30", "Uplift thực tế trong 30% cặp xếp cao nhất", "max", "USD/tuần"),
+    ("qini_ci_width", "Độ rộng KTC 95% bootstrap của Qini (độ chính xác ước lượng)", "min", "USD/tuần"),
+    ("qini_fold_std", "Độ lệch chuẩn Qini giữa 5 fold (độ ổn định)", "min", "USD/tuần"),
     ("fit_seconds_per_fold", "Thời gian huấn luyện + dự đoán trung bình mỗi fold", "min", "giây"),
 ]
 
@@ -248,12 +270,12 @@ def plot_qini(curves, results, ate, path):
     ink, ink2, hair = "#191919", "#666666", "#e6e6e6"
 
     fig, ax = plt.subplots(figsize=(8.5, 5.4), dpi=200)
-    ax.plot([0, 100], [0, ate * 100], ls=(0, (4, 3)), lw=1, color=ink2, zorder=1,
+    ax.plot([0, 100], [0, ate], ls=(0, (4, 3)), lw=1, color=ink2, zorder=1,
             label="Đường cơ sở ngẫu nhiên (lý thuyết)")
     ys = {}
     for m in MODELS:
         x, q = curves[m]
-        ys[m] = np.interp(grid, x, q) * 100
+        ys[m] = np.interp(grid, x, q)  # USD/tuần (X5: x 100 thành %)
         ax.plot(grid * 100, ys[m], solid_capstyle="round", solid_joinstyle="round",
                 label=f"{m}  (Qini = {qini[m]:.4f})", **style[m])
 
@@ -279,9 +301,9 @@ def plot_qini(curves, results, ate, path):
             va="bottom", ha="left")
 
     ax.set_xlim(0, 100)
-    ax.set_xlabel("Tỷ lệ khách được nhắm, xếp theo điểm giảm dần (%)", color=ink)
-    ax.set_ylabel("Lượt mua tăng thêm cộng dồn\n(% trên tổng số khách nhóm T)", color=ink)
-    ax.set_title("Đường Qini (dự đoán out-of-fold, 5 fold, 200.039 khách)",
+    ax.set_xlabel("Tỷ lệ cặp (hộ, chiến dịch) được nhắm, xếp theo điểm giảm dần (%)", color=ink)
+    ax.set_ylabel("Chi tiêu tăng thêm cộng dồn\n(USD/tuần, chia cho số cặp nhóm T)", color=ink)
+    ax.set_title("Đường Qini - Dunnhumby (out-of-fold, 5 fold theo hộ, 75.000 cặp hộ-chiến dịch)",
                  loc="left", color=ink, fontsize=11)
     ax.grid(axis="y", color=hair, lw=0.8)
     ax.set_axisbelow(True)
@@ -299,13 +321,15 @@ def plot_qini(curves, results, ate, path):
 # ----------------------------------------------------------------------------- main
 def main():
     t_start = time.time()
-    client_id, X, T, Y, feat_cols = load_data()
+    tao_thu_muc()
+    ids, X, T, Y, feat_cols, score = load_data()
     ate = Y[T == 1].mean() - Y[T == 0].mean()
-    print(f"Dữ liệu: {len(Y):,} khách x {len(feat_cols)} đặc trưng, ATE thô = {ate:+.4f}")
+    print(f"Dữ liệu: {len(Y):,} cặp (hộ, chiến dịch) x {len(feat_cols)} đặc trưng, Y = {OUTCOME}, "
+          f"T=1 {T.mean():.2%}, chênh lệch thô T1 - T0 = {ate:+.4f} (chưa hiệu chỉnh, dữ liệu quan sát)")
     print(f"Đặc trưng: {feat_cols}")
 
     print("\n== BƯỚC 3: huấn luyện 5 fold, dự đoán out-of-fold ==")
-    fold, raw, rank, fit_secs = cross_fit(X, T, Y)
+    fold, raw, rank, fit_secs = cross_fit(X, T, Y, ids["household_key"].to_numpy())
     for m in [X_L, DR_L]:
         p = raw[m]
         print(f"  {m:11s}: uplift TB {p.mean():+.4f}, trung vị {np.median(p):+.4f}, "
@@ -314,8 +338,8 @@ def main():
     sp = pd.Series(rank[X_L]).corr(pd.Series(rank[DR_L]))
     print(f"  Tương quan thứ hạng (Spearman) X vs DR: {sp:.3f}")
 
-    pd.DataFrame({"client_id": client_id, "uplift_x": raw[X_L], "uplift_dr": raw[DR_L]}) \
-        .to_csv(DATA_PROCESSED / "predictions.csv", index=False)
+    ids.assign(fold=fold, uplift_x=raw[X_L], uplift_dr=raw[DR_L]) \
+        .to_csv(DATA_HO / "predictions_pairs.csv", index=False)  # có household_key -> chỉ local
 
     print("\n== BƯỚC 4: Qini, uplift top 30%, bootstrap theo cặp ==")
     results, curves, fold_qini = evaluate(rank, fold, T, Y)
@@ -328,11 +352,11 @@ def main():
     pd.DataFrame(CRITERIA_INFO, columns=["tieu_chi", "mo_ta", "huong", "don_vi"]) \
         .to_csv(DATA_PROCESSED / "promethee_criteria.csv", index=False, encoding="utf-8-sig")
 
-    print(f"\n  Toàn bộ khách: uplift (ATE) = {ate:+.2%}")
+    print(f"\n  Chênh lệch thô T1 - T0 (USD/tuần) = {ate:+.3f}")
     print(f"  {'Mô hình':15s} {'Qini [KTC 95%]':>30s}   {'Uplift top 30% [KTC 95%]':>32s}")
     for r in results.itertuples():
         print(f"  {r.model:15s} {r.qini:+.5f} [{r.qini_ci_low:+.5f}, {r.qini_ci_high:+.5f}]   "
-              f"{r.uplift_top30:+.2%} [{r.uplift_top30_ci_low:+.2%}, {r.uplift_top30_ci_high:+.2%}]")
+              f"{r.uplift_top30:+.3f} [{r.uplift_top30_ci_low:+.3f}, {r.uplift_top30_ci_high:+.3f}]")
     share = results.iloc[-1]["boot_share_gt_0"]
     print(f"  Tỷ lệ mẫu bootstrap có Qini(DR) > Qini(X): {share:.1%}")
 
@@ -340,8 +364,18 @@ def main():
     with pd.option_context("display.width", 200, "display.max_columns", None):
         print(crit.round(5).to_string(index=False))
     print("  Hướng: " + ", ".join(f"{c}={d}" for c, _, d, _ in CRITERIA_INFO))
-    print(f"\nĐã lưu results.csv, qini.png, predictions.csv, promethee_matrix.csv, "
-          f"promethee_criteria.csv (tổng {time.time() - t_start:.0f} giây)")
+
+    print("\n== BƯỚC 4b: fit toàn bộ, uplift cho từng hộ tại ngày ref (chiến dịch giả định) ==")
+    up = fit_full_predict(X, T, Y, score[feat_cols].to_numpy(dtype=float))
+    hh = pd.DataFrame({"household_key": score["household_key"], "uplift_x": up[X_L], "uplift_dr": up[DR_L]})
+    hh.to_csv(DATA_HO / "hh_uplift.csv", index=False)  # có household_key -> chỉ local
+    for m, c in [(X_L, "uplift_x"), (DR_L, "uplift_dr")]:
+        p = hh[c]
+        print(f"  {m:11s}: {len(p):,} hộ, uplift TB {p.mean():+.3f} USD/tuần, trung vị {p.median():+.3f}, "
+              f"tỷ lệ > 0: {(p > 0).mean():.1%}")
+    print(f"  Spearman X vs DR (từng hộ): {hh.uplift_x.corr(hh.uplift_dr, method='spearman'):.3f}")
+    print(f"\nĐã lưu results.csv, qini.png, promethee_matrix.csv, promethee_criteria.csv, "
+          f"ho/predictions_pairs.csv, ho/hh_uplift.csv (tổng {time.time() - t_start:.0f} giây)")
 
 
 if __name__ == "__main__":
