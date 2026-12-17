@@ -46,12 +46,5 @@ data/processed/client_segments.csv
 # Tuần 3: dữ liệu Dunnhumby gốc và file trung gian của Thịnh — KHÔNG commit (repo public, có household_key)
 data/raw/dunnhumby/
 data/interim/
-# File kết quả có household_key của từng hộ — chỉ để local
-data/processed/*household*
-data/processed/rfm_households.csv
-data/processed/hh_features.parquet
-data/processed/hh_uplift.csv
-data/processed/allocation_households.csv
-data/processed/ranking_households.csv
-data/processed/hh_*.csv
-data/processed/hh_*.parquet
+# Kết quả từng hộ (có household_key) — chỉ để local, KHÔNG commit (repo public)
+data/processed/ho/

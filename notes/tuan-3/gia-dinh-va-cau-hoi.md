@@ -47,7 +47,8 @@ Python n² với n ≈ 2.500 quá chậm. Công thức flow, profile, khoảng I
 
 **D13. Kết quả từng hộ** (có household_key) ghi vào `data/processed/ho/` (gitignore). Chỉ commit CSV tổng hợp theo hạng / kịch bản.
 
-**D14. Loader:** giảm giá đổi sang dương bằng `abs()` như bản tham khảo.
+**D14. Loader:** giảm giá đổi sang dương bằng **đổi dấu** (−x), không dùng `abs()` như bản tham khảo: bản gốc có 36 dòng
+`RETAIL_DISC > 0`; đổi dấu giữ chúng là số âm, khớp công thức `PRE_DISCOUNT_SHARE` của Thịnh. Với `COUPON_DISC` (luôn ≤ 0) hai cách như nhau.
 
 ## Câu hỏi mở (cần Thịnh hoặc cô)
 
