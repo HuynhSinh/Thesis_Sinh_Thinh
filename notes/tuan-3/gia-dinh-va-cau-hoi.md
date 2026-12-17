@@ -50,6 +50,30 @@ Python n² với n ≈ 2.500 quá chậm. Công thức flow, profile, khoảng I
 **D14. Loader:** giảm giá đổi sang dương bằng **đổi dấu** (−x), không dùng `abs()` như bản tham khảo: bản gốc có 36 dòng
 `RETAIL_DISC > 0`; đổi dấu giữ chúng là số âm, khớp công thức `PRE_DISCOUNT_SHARE` của Thịnh. Với `COUPON_DISC` (luôn ≤ 0) hai cách như nhau.
 
+**D15. Hộ chưa có giao dịch trước START_DAY** (khi tính RFM làm đặc trưng): F = M = 0, recency = số ngày từ đầu dữ liệu,
+điểm R = F = M = 1 (S = 5, hạng 1). Ngũ phân vị tính trên các hộ đã có giao dịch tại mốc đó.
+
+**D16. `docs/rfm_ket_qua.md` sinh bằng code** (`src/model_driven/bao_cao_rfm.py`) từ CSV tổng hợp để luôn khớp lần chạy mới nhất.
+
+**D17. Độ nhạy:** B = 10/25/50/75/100% tổng c_i; 6 bộ trọng số (`SENS_WEIGHTS`); mô hình DR. Bỏ α và kiểu σ khỏi độ nhạy
+vì chúng chỉ đổi PROMETHEE III, không đổi φ của PROMETHEE II nên không đổi nghiệm LP.
+
+**D18. Dữ liệu X5 trung gian trên máy** (`data/processed/features.parquet`, `predictions.csv`, `client_segments.csv`, đã
+gitignore) để nguyên, không xóa, không dùng.
+
+**D19. Kiểm tra cờ ở mục 4 của task:** 1:1:3 đứng **1/25** (đạt); P10/P50/P95 = 0,5 / 1 / 2 USD là **3 mệnh giá phổ biến
+nhất** (56%, 16%, 6%; đạt); **k = 5 có 1 lần đảo thứ tự** → ghi vào "Cần quyết định", giữ 5 hạng theo quy tắc 0.1.
+
 ## Câu hỏi mở (cần Thịnh hoặc cô)
 
-(được bổ sung trong quá trình chạy, xem thêm báo cáo `bao-cao-chay-tu-dong.md`)
+1. **[Cô/nhóm] k = 5 có 1 lần đảo thứ tự phản hồi**: ở mốc DAY 178, hạng 3 (theo rank S) phản hồi 17,1% < hạng 2 17,7%
+   (chênh 0,6 điểm %); hai mốc sau không đảo. k = 3, 4 không đảo. Có chấp nhận 5 hạng không?
+2. **[Thịnh] Qini âm** cho X và DR trên dữ liệu quan sát; cần cách đánh giá có hiệu chỉnh (IPW / DR). Có giữ X-learner?
+3. **[Thịnh] Y = SPEND_PER_WEEK**, chia fold theo hộ, đặc trưng chiến dịch giả định TypeA 48 ngày, xác nhận công thức PRE_*
+   (chi tiết `notes/thay-doi-phan-A-tuan-3.md`).
+4. **[Cô/nhóm] Đơn vị mục tiêu:** uplift là doanh thu tăng (USD/tuần), chi phí là mệnh giá coupon kỳ vọng (USD). Cần biên
+   lợi nhuận nếu muốn tính ROI hay ràng buộc "uplift > chi phí".
+5. **[Nhóm] Ngân sách B** thật là bao nhiêu? Mặc định 50% tổng c_i = 114,77 USD chỉ là đề xuất.
+6. **[Nhóm] Trọng số và hàm ưu tiên PROMETHEE** (0,5/0,25/0,25; Linear/Linear/V-shape) là đề xuất của Claude, chưa có nguồn.
+7. **[Nhóm] Hộ có φ ≤ 0 không bao giờ được chọn** (Q4 cũ trong `notes/cau-hoi-mo.md`): ở B = 100% chỉ dùng 86% ngân sách.
+8. **[Nhóm] Lựa chọn hộ nhạy với mô hình uplift** (Jaccard X vs DR = 0,41) — cần chốt mô hình trước khi báo cáo.

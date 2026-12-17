@@ -77,3 +77,9 @@
 **Q19.** Kiểm tra lại bảng so sánh thư viện ([W1], tr. 4–5) trên tài liệu chính thức: giấy phép của EconML; Qini trong EconML (`econml.validate`); Causal Forest và Qini/AUUC trong CausalML.
 
 **Q20.** Visual PROMETHEE có bản miễn phí cho học thuật không ([KLC], tr. 3)? Cần biết để dùng phần mềm này kiểm chứng phần tự cài đặt.
+
+## D. Tuần 3 (Dunnhumby + RFM, 18/12/2026)
+
+Câu hỏi mới phát sinh khi chuyển sang Dunnhumby: xem `notes/tuan-3/gia-dinh-va-cau-hoi.md` (mục "Câu hỏi mở") và
+`notes/thay-doi-phan-A-tuan-3.md` (mục 3, câu hỏi cho Thịnh). Q1 (bộ dữ liệu) đã được cô trả lời: dùng Dunnhumby.
+Q2 (phương án PROMETHEE): tuần 3 dùng phương án = từng hộ, phân khúc = 5 hạng RFM.
