@@ -5,18 +5,21 @@
 
 - Nhóm 2 người: **Sinh** và **Thịnh**. Khi chia việc, ghi rõ tên người làm.
 - Thời hạn: khoảng 5 tháng, tính từ cuối 11/2026.
-- Giai đoạn hiện tại (11/12/2026): đã chạy thông toàn luồng A → B → C trên X5 (Bước 2–9). Còn mở các vấn đề
-  thiết kế ở mục "Vấn đề còn mở" bên dưới; chưa làm web app, GAIA, PROMETHEE V.
+- Giai đoạn hiện tại (18/12/2026, nhánh `tuan-3-dunnhumby`, chưa merge vào `main`): đã chuyển toàn luồng A → B → C sang
+  **Dunnhumby "The Complete Journey"** với phân khúc và mức ưu đãi theo **RFM**. Luồng X5 tuần 2 nằm ở `archive/x5_tuan2/`.
+  Còn mở: xem `notes/tuan-3/bao-cao-chay-tu-dong.md` (mục "Cần quyết định"); chưa làm web app, GAIA, PROMETHEE V.
 
 ## Các quyết định đã chốt
-- Hybrid DSS: **data-driven** (causal ML / uplift modeling) chạy trước, sau đó đến **model-driven** (PROMETHEE).
+- Hybrid DSS: **data-driven** (causal ML / uplift modeling) chạy trước, sau đó đến **model-driven** (PROMETHEE),
+  cuối cùng **quy hoạch tuyến tính** (bắt buộc).
 - Hệ thống làm dưới dạng **web app**.
-- Mô hình uplift cho phần B, C: **X-learner** (`MODEL = "x"` trong `src/config.py`), chốt 11/12/2026.
-  Quy tắc Bước 4: KTC 95% của Qini(DR) − Qini(X) = [−0,00111; +0,00028] chứa 0, nên không có bằng chứng DR tốt hơn.
-  DR-learner vẫn được chạy lại trong phân tích độ nhạy (Bước 9).
-- Gói ưu đãi (Bước 5) đều là **giả định**: X5 chỉ có 1 treatment (gửi SMS) và không có chi phí.
-  Chuẩn = treatment thật (k = 1), 10.000đ là giả định (X5 gốc tính bằng rúp); Nhẹ 5.000đ, Mạnh 20.000đ;
-  k = (chi phí / 10.000)^γ, γ = 0,5.
+- Tuần 3 (yêu cầu của cô): dữ liệu **Dunnhumby**; phân khúc = **5 hạng RFM** (Miglautsch 2000), $S = R + F + 3M$,
+  hạng = ⌊S/5 + 0,5⌋; mức ưu đãi = **P10 / P50 / P95 mệnh giá coupon thật đã đổi** (0,5 / 1 / 2 USD); gói theo hạng
+  2 / 2 / 1 / 0,5 / 0 USD. Đã bỏ KMeans 10 nhóm và gói 5k/10k/20k. Phương pháp cố định theo `notes/tuan-3/task-tuan-3.md` mục 3.
+- Mô hình uplift cho phần B, C: **X-learner** (`MODEL = "x"` trong `src/config.py`), chốt 11/12/2026 trên X5; trên Dunnhumby
+  giữ nguyên, chờ Thịnh đánh giá lại (Qini âm do dữ liệu quan sát). DR-learner chạy trong phân tích độ nhạy.
+- PROMETHEE: phương án = **từng hộ**, tiêu chí uplift (max), S (max), chi phí kỳ vọng c_i (min); trọng số, hàm ưu tiên
+  trong `src/config.py` (đề xuất, chưa có trong tài liệu).
 - PROMETHEE III mặc định: tâm khoảng = φ, σ tính trên n−1 phương án kia (`kieu_sigma="n-1"`);
   có tùy chọn `kieu_sigma="n"` theo `notes/promethee.md`. Chưa đối chiếu bài gốc (xem `notes/cau-hoi-mo.md` Q10).
 
@@ -26,48 +29,54 @@
   1. Cách áp dụng PROMETHEE trên giao diện (người dùng nhập gì, xem gì).
   2. Các kiểu dữ liệu cần dùng (đầu vào, đầu ra, trọng số, hàm ưu tiên).
   3. Kiến trúc phần mềm và nền tảng đã chọn (web), kèm lý do chọn.
+- Tuần 3: dùng Dunnhumby thay X5; phân khúc và phân bổ ưu đãi phải có căn cứ (RFM, coupon thật).
 
 ## Cấu trúc thư mục
 ```
 references/pdf/        PDF gốc (sách, bài báo cô gửi). KHÔNG commit.
 references/md/         Bản markdown chuyển từ PDF. Ưu tiên đọc ở đây. Toàn văn *.md KHÔNG commit
                        (bản quyền), chỉ commit mục lục *.toc.md. Tạo lại: python references/pdf_to_md.py
+                       Có "Thoughts on RFM scoring" (Miglautsch 2000): tr. 68 customer quintiles, tr. 71 weighting.
 references/INDEX.md    Mục lục tài liệu: tài liệu nào, chương/trang nào liên quan.
-notes/                 Kiến thức nhóm đã tìm hiểu, mỗi chủ đề một file; câu hỏi mở ở notes/cau-hoi-mo.md.
-docs/                  Bản thảo các chương báo cáo.
-src/paths.py           Đường dẫn dùng chung, tính theo gốc repo (ROOT, DATA_RAW, DATA_PROCESSED, FIGURES).
-src/data_driven/       [Thịnh] Causal ML / uplift trên X5 RetailHero (EconML, LightGBM).
-  features.py            Bước 2: data/raw/{purchases,clients,uplift_train}.csv -> data/processed/features.parquet
-  run.py                 Bước 3-4: X-learner, DR-learner, response model, ngẫu nhiên; 5 fold; Qini, uplift top 30%,
-                         bootstrap 500 lần; xuất ma trận quyết định cho PROMETHEE (phương án = mô hình).
-src/config.py          [Sinh] Cấu hình chung: SEED = 42, MODEL = "x", CHI_PHI_CHUAN, GAMMA.
+notes/                 Kiến thức nhóm, mỗi chủ đề một file; câu hỏi mở ở notes/cau-hoi-mo.md.
+notes/tuan-3/          Task, kế hoạch, giả định / câu hỏi, báo cáo chạy tự động tuần 3.
+notes/thay-doi-phan-A-tuan-3.md  Thay đổi trong src/data_driven/ ở tuần 3 (chờ Thịnh review).
+docs/                  Bản thảo báo cáo: luong_he_thong.md (luồng tuần 3), rfm_ket_qua.md (sinh tự động).
+archive/x5_tuan2/      Code, kết quả và tài liệu luồng X5 tuần 2 (không còn trong luồng chính).
+src/paths.py           Đường dẫn dùng chung: ROOT, DATA_RAW, DATA_DUNNHUMBY, DATA_THINH, DATA_PROCESSED, DATA_HO, FIGURES.
+src/config.py          [Sinh] MỌI tham số: SEED, WEIGHTS RFM, mức ưu đãi, kiểm chứng, uplift, PROMETHEE, LP, độ nhạy.
+src/dunnhumby.py       Loader Dunnhumby: dtypes gọn, chỉ đọc cột cần, đổi dấu giảm giá (âm -> dương).
+src/run_all.py         Một lệnh chạy cả luồng.
+src/data_driven/       [Thịnh] Causal ML / uplift (EconML, LightGBM). Tuần 3 Sinh chỉ đổi đầu vào/ra sang Dunnhumby.
+  features.py            Bước 2: hh_campaign.csv (Thịnh) + RFM tại START_DAY -> ho/features_train.parquet;
+                         bảng chấm điểm mỗi hộ tại ngày 712 -> ho/features_score.parquet
+  run.py                 Bước 3-4: X-learner, DR-learner, response, ngẫu nhiên; 5 fold theo hộ; Qini, bootstrap;
+                         fit toàn bộ -> ho/hh_uplift.csv (uplift mỗi hộ); results.csv, promethee_matrix.csv, qini.png
 src/model_driven/      [Sinh] Phần B (PROMETHEE) và C (phân bổ).
-  promethee.py           Thư viện PROMETHEE I/II/III thuần (numpy), không biết gì về ưu đãi; web sẽ gọi
-                         chay_promethee(X, huong, w, ham, alpha, kieu_sigma). 6 hàm ưu tiên theo Table 5.3.
-  offers.py              Bước 5: 3 gói GIẢ ĐỊNH -> data/processed/offers.csv
-  alternatives.py        Bước 6: KMeans 10 phân khúc (log1p + chuẩn hóa 8 đặc trưng mua hàng) -> 30 phương án
-                         (phân khúc, gói), tiêu chí C1-C4 -> segments.csv, alternatives.csv, client_segments.csv
-  select_offer.py        Bước 7: PROMETHEE trên 30 phương án, chọn gói cho mỗi phân khúc
-                         -> ranking.csv, profile.csv, promethee1_relations.csv,
-                            bang_danh_gia.csv (bảng đánh giá a_i x g_j + trọng số, hướng, hàm, ngưỡng)
-  allocate.py            Bước 8: scipy milp chọn phân khúc được gửi trong ngân sách B -> allocation.csv
-  sensitivity.py         Bước 9: đổi gamma, alpha, mô hình (DR), kieu_sigma -> sensitivity*.csv
-tests/                 [Sinh] test_promethee.py: ví dụ tính tay 4 phương án (cả hai kiểu sigma) + 6 hàm ưu tiên.
-data/raw/              [Thịnh] Dữ liệu X5 gốc. KHÔNG commit (xem data/raw/README.md để tải).
-data/processed/        Dữ liệu do code sinh ra. KHÔNG commit (file lớn / dữ liệu khách): features.parquet,
-                       predictions.csv, client_segments.csv. Các CSV nhỏ còn lại có commit.
+  rfm.py                 Bước 5: RFM, hạng, mức ưu đãi từ coupon thật, gói theo hạng, c_i, kiểm chứng (--validate)
+  promethee.py           Thư viện PROMETHEE I/II/III thuần (numpy); web gọi chay_promethee(X, huong, w, ham, alpha, kieu_sigma).
+  alternatives.py        Bước 6: phương án = từng hộ (uplift, S, chi_phi)
+  rank_households.py     Bước 7: PROMETHEE trên từng hộ -> ho/ranking.csv, promethee_*.csv tổng hợp
+  allocate.py            Bước 8: LP (scipy linprog) max Σφx, Σcx <= B -> ho/allocation.csv, allocation_summary.csv
+  sensitivity.py         Bước 9: độ nhạy theo B, trọng số, mô hình DR -> sensitivity*.csv
+  bao_cao_rfm.py         Sinh docs/rfm_ket_qua.md từ các CSV tổng hợp
+tests/                 [Sinh] test_promethee.py (20 test ví dụ tay), test_rfm.py, test_phan_bo.py.
+data/raw/dunnhumby/    8 CSV gốc Dunnhumby. KHÔNG commit. (data/raw/ còn dữ liệu X5 cũ, không dùng.)
+data/interim/dunnhumby_thinh/  10 file trung gian của Thịnh (hh_campaign.csv...). KHÔNG commit.
+data/processed/        CSV TỔNG HỢP (theo hạng / kịch bản / mô hình) - có commit.
+data/processed/ho/     Kết quả TỪNG HỘ (có household_key). KHÔNG commit (repo public).
 outputs/figures/       Hình do code sinh ra (qini.png).
 ```
-- Code phải dùng đường dẫn từ `src/paths.py`, không dùng đường dẫn tương đối theo thư mục hiện tại.
-- Chỗ nối A → B: `data/processed/predictions.csv` (uplift_x, uplift_dr) và `features.parquet`.
-  `promethee_matrix.csv` / `promethee_criteria.csv` của Thịnh là PROMETHEE để **chọn mô hình**
-  (phương án = X, DR, response, ngẫu nhiên), không phải đầu vào của Bước 6–8.
-- Không sửa code trong `src/data_driven/` khi làm phần B, C; cần gì từ phần A thì hỏi Thịnh.
+- Code phải dùng đường dẫn từ `src/paths.py` và tham số từ `src/config.py`.
+- Repo public: không commit dữ liệu gốc, file của Thịnh, hay file có `household_key` của từng hộ. Không `git add -A`.
+- Chỗ nối A → B: `data/processed/ho/hh_uplift.csv` (household_key, uplift_x, uplift_dr).
+  `promethee_matrix.csv` / `promethee_criteria.csv` của Thịnh là PROMETHEE để **chọn mô hình**, không phải đầu vào Bước 6–8.
+- Không sửa thuật toán trong `src/data_driven/` khi làm phần B, C; thay đổi đầu vào/ra ghi vào notes cho Thịnh review.
 
 ## Phân công
-- **Thịnh:** phần data-driven: `src/data_driven/`, `data/raw/`, các file trong `data/processed/` và `outputs/figures/` do `run.py` sinh ra.
-- **Sinh:** phần model-driven và phân bổ: `src/model_driven/`, `src/config.py`, `tests/`, các file Bước 5–9
-  trong `data/processed/`; thiết kế giao diện PROMETHEE.
+- **Thịnh:** phần data-driven: `src/data_driven/`, `data/interim/dunnhumby_thinh/`, kết quả của `run.py`.
+- **Sinh:** RFM, phần model-driven và phân bổ: `src/model_driven/`, `src/config.py`, `src/dunnhumby.py`, `tests/`;
+  thiết kế giao diện PROMETHEE.
 - **Cả hai:** kiến trúc web, `notes/`, `docs/`.
 
 ## Cài đặt và chạy (từ gốc repo)
@@ -75,35 +84,31 @@ outputs/figures/       Hình do code sinh ra (qini.png).
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 
-# Phần A (Thịnh): học máy nhân quả
-.venv\Scripts\python -m src.data_driven.features      # cần data/raw/purchases.csv (~4,5 GB)
-.venv\Scripts\python -m src.data_driven.run           # ~2,5 phút -> predictions.csv, results.csv, qini.png
+.venv\Scripts\python -m src.run_all                    # cả luồng, ~80 giây (cần data/raw/dunnhumby, data/interim)
 
-# Phần B, C (Sinh): PROMETHEE và phân bổ, chạy theo thứ tự
-.venv\Scripts\python -m src.model_driven.offers       # [--gamma 0.5]
-.venv\Scripts\python -m src.model_driven.alternatives # [--gamma 0.5] [--model x|dr]   ~15 giây
-.venv\Scripts\python -m src.model_driven.select_offer # [--w 0.4 0.2 0.2 0.2] [--alpha 0.15] [--kieu-sigma n-1|n]
-.venv\Scripts\python -m src.model_driven.allocate     # [--B 500000000]
-.venv\Scripts\python -m src.model_driven.sensitivity  # [--B 500000000]   ~1 phút, không ghi đè kết quả mặc định
+# hoặc từng bước:
+.venv\Scripts\python -m src.model_driven.rfm --validate
+.venv\Scripts\python -m src.data_driven.features
+.venv\Scripts\python -m src.data_driven.run             # ~45 giây
+.venv\Scripts\python -m src.model_driven.alternatives   # [--model x|dr]
+.venv\Scripts\python -m src.model_driven.rank_households # [--w 0.5 0.25 0.25] [--alpha 0.15] [--kieu-sigma n-1|n]
+.venv\Scripts\python -m src.model_driven.allocate       # [--B 114.77]  (USD; mặc định 50% tổng c_i của hộ uplift > 0)
+.venv\Scripts\python -m src.model_driven.sensitivity
+.venv\Scripts\python -m src.model_driven.bao_cao_rfm
 
 # Kiểm tra
-.venv\Scripts\python -m pytest tests -v               # 20 test
-.venv\Scripts\python -m src.model_driven.promethee    # in ví dụ tính tay
+.venv\Scripts\python -m pytest tests -v                 # 57 test
+.venv\Scripts\python -m src.model_driven.promethee      # in ví dụ tính tay
 ```
-- `requirements.txt` ghi cho Python 3.14 (máy của Thịnh), nhưng đã cài và chạy được trên 3.13.2.
-- Mọi bước dùng seed cố định (42): chạy lại cho kết quả giống hệt, trừ cột thời gian `fit_seconds_per_fold`.
-- B = 500 triệu đồng là ngân sách **ví dụ** dùng cho Bước 8–9, chưa phải số chốt.
+- Đã chạy trên Python 3.13.2 (Windows). Mọi bước dùng seed cố định (42): chạy lại cho kết quả giống hệt,
+  trừ cột thời gian `fit_seconds_per_fold`.
 
-## Kết quả hiện tại (mặc định, B = 500 triệu) và vấn đề còn mở
-- Bước 7 chọn gói **Nhẹ** cho cả 10 phân khúc; Bước 8 gửi S01–S05 (99.042 khách, dùng 495,21 triệu,
-  ~2.985 lượt mua tăng dự kiến). Bước 9: đổi γ, α, DR-learner, kieu_sigma đều **không** đổi gói hay quyết định gửi.
-- Vấn đề còn mở (đã giữ nguyên theo quyết định ngày 11/12/2026, cần bàn trước khi viết báo cáo):
-  1. C2 = 2·1,96·k·SE tỷ lệ với k giống C1, nên gói lớn bị phạt hai lần (C2 và C4) → gói Nhẹ luôn thắng,
-     kết quả không nhạy theo γ.
-  2. Bước 8 tối đa ΣC1·n, bỏ qua C2, C3 và φ: ví dụ S07 hạng 5 không được gửi, S02 hạng 17 được gửi.
-     Khác với PROMETHEE V (xem `notes/cau-hoi-mo.md` Q3–Q4).
-  3. Gửi cả phân khúc hoặc không: ngân sách nhỏ bị dư nhiều (B = 100 triệu chỉ dùng 49,3%).
-  4. Muốn phân tích độ nhạy có ý nghĩa hơn: thử đổi trọng số và cách tính C2.
+## Kết quả hiện tại (18/12/2026) và vấn đề còn mở
+- RFM: 1:1:3 đứng đầu 25 bộ trọng số (3:2:1 xếp 24); hạng 5→1: 384 / 601 / 587 / 535 / 393 hộ; p_redeem 17,6% → 0%.
+- Mệnh giá thật P10/P50/P95 = 0,5 / 1 / 2 USD; gói 2 / 2 / 1 / 0,5 / 0; chi phí kỳ vọng 0,352 → 0,019 USD/hộ.
+- LP ở B = 114,77 USD: gửi 723 hộ, dùng 100% ngân sách. Chi tiết: `docs/rfm_ket_qua.md`, `docs/luong_he_thong.md`.
+- Vấn đề còn mở: Qini âm (dữ liệu quan sát); k = 5 có 1 lần đảo thứ tự phản hồi; uplift (doanh thu) và chi phí khác
+  đơn vị, chưa có biên lợi nhuận; LP bỏ qua hộ φ ≤ 0 (Q4); lựa chọn hộ nhạy với mô hình uplift (Jaccard X vs DR 0,41).
 
 ## Quy tắc làm việc
 - Trả lời bằng tiếng Việt. Giữ thuật ngữ chuyên môn bằng tiếng Anh khi cần, ví dụ: preference function, net flow, uplift, CATE.
