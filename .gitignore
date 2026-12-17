@@ -32,3 +32,13 @@ build/
 # Tạo lại bằng: python references/pdf_to_md.py
 references/md/*.md
 !references/md/*.toc.md
+
+# Dữ liệu X5 gốc (lớn) — không commit, xem data/raw/README.md để tải
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/README.md
+
+# Dữ liệu trung gian lớn, tạo lại bằng code
+data/processed/features.parquet
+data/processed/predictions.csv
+data/processed/client_segments.csv

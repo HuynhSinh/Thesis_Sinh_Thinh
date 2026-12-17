@@ -52,6 +52,7 @@
 ## B. Cần hỏi cô
 
 **Q10. PROMETHEE III.** Cô có tài liệu gốc không? Có thể là Brans, Mareschal & Vincke (1984), hoặc sách *PROMETHEE-GAIA* (Brans & Mareschal, 2002). Chương trong bộ tài liệu không trình bày phần này (promethee.pdf, tr. 168). Cần nguồn để chốt định nghĩa $\sigma$, tâm khoảng và giá trị $\alpha$ mặc định.
+- *Cập nhật 11/12/2026 (Sinh):* code tạm dùng mặc định `kieu_sigma="n-1"`: tâm khoảng là $\phi(a)$, $\sigma$ tính trên $n-1$ phương án kia. Có tùy chọn `kieu_sigma="n"` theo cách ghi trong [promethee.md](promethee.md) mục 4. **Cần đối chiếu bài gốc Brans, Mareschal & Vincke (1984)** để chốt một trong hai cách. Trên ví dụ tay 4 phương án, hai cách cho cùng kết luận.
 
 **Q11. Phạm vi "tự cài đặt PROMETHEE"** ([KLC], tr. 3):
 - Chỉ phần flow và ranking, hay cả GAIA (PCA)?
