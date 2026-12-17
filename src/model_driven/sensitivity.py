@@ -1,92 +1,87 @@
-"""Bước 9: phân tích độ nhạy. Chạy lại Bước 6-8 với các tham số khác và so với kịch bản mặc định.
+"""Bước 9 (tuần 3): phân tích độ nhạy theo ngân sách B, trọng số tiêu chí PROMETHEE và mô hình uplift.
 
-Chạy từ gốc repo:  python -m src.model_driven.sensitivity [--B 500000000]
+Chạy từ gốc repo:  python -m src.model_driven.sensitivity
 
-Kịch bản mặc định: model = x (X-learner), gamma = 0.5, alpha = 0.15, kieu_sigma = n-1, trọng số 0.4/0.2/0.2/0.2.
-Các kịch bản (mỗi lần đổi MỘT tham số):
-  gamma = 0.3, 0.5, 0.7          (hệ số hiệu quả GIẢ ĐỊNH của gói, Bước 5-6)
-  alpha = 0.15, 0.3, 0.5         (độ rộng khoảng PROMETHEE III, Bước 7)
-  model = dr (DR-learner)        (mô hình uplift, Bước 6)
-  kieu_sigma = n                 (BỔ SUNG: cách tính sigma theo notes/promethee.md, xem cau-hoi-mo.md Q10)
-Không ghi đè các file của kịch bản mặc định. Đầu ra:
-  data/processed/sensitivity.csv          mỗi (kịch bản, phân khúc) một dòng
+Kịch bản mặc định: model = x (X-learner), trọng số 0.5/0.25/0.25, B = 50% tổng c_i của hộ uplift > 0.
+Các kịch bản (mỗi lần đổi MỘT yếu tố, các yếu tố khác giữ mặc định):
+  B = 10%, 25%, 50%, 75%, 100% tổng c_i của hộ uplift > 0 (theo mô hình mặc định)   -> chỉ giải lại LP
+  trọng số (uplift, S, chi_phi) theo SENS_WEIGHTS trong src/config.py                -> chạy lại PROMETHEE + LP
+  model = dr (DR-learner), cùng B (USD) như mặc định                                  -> Bước 6, 7, 8
+alpha và kieu_sigma chỉ ảnh hưởng PROMETHEE III, không ảnh hưởng phi (PROMETHEE II) nên không đổi kết quả LP.
+Không ghi đè file của kịch bản mặc định. Đầu ra (không có hộ):
+  data/processed/sensitivity.csv          mỗi (kịch bản, hạng) một dòng
   data/processed/sensitivity_summary.csv  mỗi kịch bản một dòng
 """
-import argparse
 import sys
 
+import numpy as np
 import pandas as pd
 
-from src.config import GAMMA, MODEL
-from src.model_driven import allocate, alternatives, select_offer
-from src.paths import DATA_PROCESSED
-
-sys.stdout.reconfigure(encoding="utf-8")
-
-MAC_DINH = dict(model=MODEL, gamma=GAMMA, alpha=select_offer.ALPHA, kieu_sigma="n-1")
-KICH_BAN = (
-    [("gamma", g) for g in (0.3, 0.5, 0.7)]
-    + [("alpha", a) for a in (0.15, 0.3, 0.5)]
-    + [("model", "dr")]
-    + [("kieu_sigma", "n")]
-)
+from src import config as C
+from src.model_driven import allocate, alternatives, rank_households, rfm
+from src.paths import DATA_HO, DATA_PROCESSED, tao_thu_muc
 
 
-def chay_kich_ban(tham_so: dict, B: float, cache: dict) -> pd.DataFrame:
-    """Bước 6 -> 7 -> 8 cho một bộ tham số. Trả về bảng theo phân khúc."""
-    key = (tham_so["gamma"], tham_so["model"])
-    if key not in cache:  # Bước 6 chỉ phụ thuộc gamma và model
-        df, seg, alt = alternatives.run(tham_so["gamma"], tham_so["model"], verbose=False)
-        cache[key] = (df[["client_id", "segment"]], seg, alt)
-    nhan, seg, alt = cache[key]
+def _mot_kich_ban(ten: str, rank: pd.DataFrame, B: float, goc: set | None, model: str):
+    out, _ = allocate.run(rank, B)
+    gui = out[out["x"] > 0]
+    tap = set(gui["household_key"])
+    theo_hang = (out.assign(gui=out["x"] > 0).groupby("tier")
+                 .agg(so_ho_gui=("gui", "sum"), chi_phi=("chi_phi", "sum"), uplift_ky_vong=("uplift_ky_vong", "sum"))
+                 .reindex(range(5, 0, -1), fill_value=0).reset_index())
+    theo_hang.insert(0, "kich_ban", ten)
+    tom = dict(kich_ban=ten, model=model, ngan_sach=B, so_ho_gui=len(gui),
+               **{f"gui_hang_{t}": int(n) for t, n in zip(theo_hang.tier, theo_hang.so_ho_gui)},
+               chi_phi=out["chi_phi"].sum(), ty_le_ngan_sach_da_dung=out["chi_phi"].sum() / B,
+               uplift_ky_vong=out["uplift_ky_vong"].sum(), tong_phi_x=float((out["phi"] * out["x"]).sum()),
+               jaccard_voi_mac_dinh=(len(tap & goc) / len(tap | goc)) if goc is not None and (tap | goc) else 1.0,
+               so_ho_khac_mac_dinh=len(tap ^ goc) if goc is not None else 0)
+    return theo_hang, tom, tap
 
-    rank, *_ = select_offer.run(alt, alpha=tham_so["alpha"], kieu_sigma=tham_so["kieu_sigma"])
-    phan_bo = allocate.run(rank, seg, B)
-    out = phan_bo[["segment", "ten_goi", "duoc_gui", "tong_chi_phi", "luot_mua_tang_du_kien"]].copy()
-    out["goi_ngang_nhau"] = out["segment"].map(rank.groupby("segment")["goi_ngang_nhau"].first())
-    return out, nhan
+
+def run():
+    r = rfm.run()
+    uplift = pd.read_csv(DATA_HO / "hh_uplift.csv")
+    alt = alternatives.build(r["h"], uplift, C.MODEL)
+    rank_goc, _, _ = rank_households.run(alt)
+    B0 = allocate.ngan_sach_mac_dinh(alt)
+    tw = sum(C.PROMETHEE_W)
+    nhan_w_mac_dinh = [k for k, v in C.SENS_WEIGHTS.items() if np.allclose(np.array(v) / sum(v), np.array(C.PROMETHEE_W) / tw)]
+
+    bang, tom = [], []
+    th, t0, goc = _mot_kich_ban("MẶC ĐỊNH", rank_goc, B0, None, C.MODEL)
+    goc_set = goc
+    bang.append(th), tom.append({**t0, "jaccard_voi_mac_dinh": 1.0, "so_ho_khac_mac_dinh": 0})
+
+    for ty_le in C.SENS_B_TY_LE:
+        if np.isclose(ty_le, C.B_TY_LE):
+            continue
+        th, t, _ = _mot_kich_ban(f"B = {ty_le:.0%} tổng c_i", rank_goc, ty_le * B0 / C.B_TY_LE, goc_set, C.MODEL)
+        bang.append(th), tom.append(t)
+
+    for ten, w in C.SENS_WEIGHTS.items():
+        if ten in nhan_w_mac_dinh:
+            continue
+        rank_w, _, _ = rank_households.run(alt, w=list(w))
+        th, t, _ = _mot_kich_ban(f"trọng số {ten} {tuple(w)}", rank_w, B0, goc_set, C.MODEL)
+        bang.append(th), tom.append(t)
+
+    other = "dr" if C.MODEL == "x" else "x"
+    alt_dr = alternatives.build(r["h"], uplift, other)
+    rank_dr, _, _ = rank_households.run(alt_dr)
+    th, t, _ = _mot_kich_ban(f"mô hình {other} (cùng B)", rank_dr, B0, goc_set, other)
+    bang.append(th), tom.append(t)
+    return pd.concat(bang, ignore_index=True), pd.DataFrame(tom)
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--B", type=float, default=allocate.B_MAC_DINH)
-    args = ap.parse_args()
-
-    cache = {}
-    goc, nhan_goc = chay_kich_ban(MAC_DINH, args.B, cache)
-    bang, tom_tat = [], []
-    for ten, gia_tri in KICH_BAN:
-        ts = {**MAC_DINH, ten: gia_tri}
-        kq, nhan = chay_kich_ban(ts, args.B, cache)
-        # phân khúc phải giống hệt nhau giữa các kịch bản thì mới so sánh theo phân khúc được
-        assert nhan.equals(nhan_goc), f"phân khúc khác nhau ở kịch bản {ten}={gia_tri}"
-        m = kq.merge(goc, on="segment", suffixes=("", "_mac_dinh"))
-        m["doi_goi"] = m["ten_goi"] != m["ten_goi_mac_dinh"]
-        m["doi_quyet_dinh_gui"] = m["duoc_gui"] != m["duoc_gui_mac_dinh"]
-        la_mac_dinh = gia_tri == MAC_DINH[ten]
-        m.insert(0, "kich_ban", f"{ten}={gia_tri}" + (" (mặc định)" if la_mac_dinh else ""))
-        bang.append(m)
-        gui = m[m["duoc_gui"] == 1]
-        tom_tat.append(dict(
-            kich_ban=m["kich_ban"].iat[0],
-            so_pk_doi_goi=int(m["doi_goi"].sum()),
-            pk_doi_goi=", ".join(f"S{s:02d}: {a}->{b}" for s, a, b in
-                                 m.loc[m.doi_goi, ["segment", "ten_goi_mac_dinh", "ten_goi"]].itertuples(index=False)),
-            goi_duoc_chon=", ".join(f"{g} x{c}" for g, c in m["ten_goi"].value_counts().items()),
-            so_pk_doi_quyet_dinh_gui=int(m["doi_quyet_dinh_gui"].sum()),
-            pk_duoc_gui=" ".join(f"S{s:02d}" for s in gui["segment"]),
-            chi_phi_da_dung=gui["tong_chi_phi"].sum(),
-            luot_mua_tang_du_kien=gui["luot_mua_tang_du_kien"].sum(),
-        ))
-
-    bang = pd.concat(bang, ignore_index=True)
-    tom_tat = pd.DataFrame(tom_tat)
-    bang.to_csv(DATA_PROCESSED / "sensitivity.csv", index=False, encoding="utf-8-sig")
-    tom_tat.to_csv(DATA_PROCESSED / "sensitivity_summary.csv", index=False, encoding="utf-8-sig")
-
-    print(f"Ngân sách B = {args.B:,.0f}đ; mặc định: {MAC_DINH}")
-    with pd.option_context("display.width", 250, "display.max_colwidth", 80):
-        print(tom_tat.round(1).to_string(index=False))
+    sys.stdout.reconfigure(encoding="utf-8")
+    tao_thu_muc()
+    bang, tom = run()
+    bang.round(4).to_csv(DATA_PROCESSED / "sensitivity.csv", index=False, encoding="utf-8-sig")
+    tom.round(4).to_csv(DATA_PROCESSED / "sensitivity_summary.csv", index=False, encoding="utf-8-sig")
+    with pd.option_context("display.width", 250, "display.max_columns", None):
+        print(tom.drop(columns=["model"]).round(3).to_string(index=False))
     print("\nĐã lưu data/processed/sensitivity.csv, sensitivity_summary.csv")
 
 

@@ -147,12 +147,37 @@ def quan_he_I(phi_cong, phi_tru, a, b):
 
 
 def ma_tran_quan_he(ham_quan_he, n):
-    """Ma trận n x n các quan hệ, ô [a, b] = quan hệ của a với b (đường chéo để trống)."""
+    """Ma trận n x n các quan hệ, ô [a, b] = quan hệ của a với b (đường chéo để trống).
+    Bản vòng lặp (dễ đọc, dùng để đối chiếu); chay_promethee() dùng bản vector hóa bên dưới."""
     M = np.full((n, n), "", dtype=object)
     for a in range(n):
         for b in range(n):
             if a != b:
                 M[a, b] = ham_quan_he(a, b)
+    return M
+
+
+def ma_tran_quan_he_I(phi_cong, phi_tru):
+    """PROMETHEE I cho mọi cặp cùng lúc (numpy). Cùng quy tắc và thứ tự xét như quan_he_I().
+    Thêm ở tuần 3 để chạy được với hàng nghìn phương án (mỗi hộ một phương án)."""
+    phi_cong, phi_tru = np.asarray(phi_cong, dtype=float), np.asarray(phi_tru, dtype=float)
+    hon_cong = phi_cong[:, None] - phi_cong[None, :]
+    hon_tru = phi_tru[None, :] - phi_tru[:, None]
+    M = np.select(
+        [(np.abs(hon_cong) <= SAI_SO) & (np.abs(hon_tru) <= SAI_SO),
+         (hon_cong >= -SAI_SO) & (hon_tru >= -SAI_SO),
+         (hon_cong <= SAI_SO) & (hon_tru <= SAI_SO)],
+        ["I", "P", "P-"], "R").astype(object)
+    np.fill_diagonal(M, "")
+    return M
+
+
+def ma_tran_quan_he_III(x, y):
+    """PROMETHEE III cho mọi cặp cùng lúc (numpy). Cùng quy tắc như quan_he_III()."""
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    M = np.select([x[:, None] > y[None, :] + SAI_SO, x[None, :] > y[:, None] + SAI_SO],
+                  ["P", "P-"], "I").astype(object)
+    np.fill_diagonal(M, "")
     return M
 
 
@@ -226,9 +251,9 @@ def chay_promethee(X, huong, w, ham, alpha=0.15, kieu_sigma="n-1"):
     return dict(
         w=w, P=np.stack(cac_P), pi=pi, phi_cong=phi_cong, phi_tru=phi_tru, phi=phi,
         hang_II=hang_II(phi),
-        quan_he_I=ma_tran_quan_he(lambda a, b: quan_he_I(phi_cong, phi_tru, a, b), n),
+        quan_he_I=ma_tran_quan_he_I(phi_cong, phi_tru),
         profile=profile, tam_III=tam, sigma=sigma, can_duoi=x, can_tren=y,
-        quan_he_III=ma_tran_quan_he(lambda a, b: quan_he_III(x, y, a, b), n),
+        quan_he_III=ma_tran_quan_he_III(x, y),
     )
 
 

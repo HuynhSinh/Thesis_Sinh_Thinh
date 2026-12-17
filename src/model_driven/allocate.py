@@ -1,82 +1,101 @@
-"""Bước 8: chia ngân sách B cho các phân khúc (mỗi phân khúc đã có 1 gói từ Bước 7).
+"""Bước 8 (tuần 3): quy hoạch tuyến tính chọn hộ nhận ưu đãi trong ngân sách B.
 
-Chạy từ gốc repo:  python -m src.model_driven.allocate [--B 500000000]
+Chạy từ gốc repo:  python -m src.model_driven.allocate [--B 120.5]
 
-Bài toán quy hoạch 0/1 (scipy.optimize.milp), x_s = 1 nếu gửi gói đã chọn cho phân khúc s:
-    max   sum_s  C1_s * n_s * x_s          (số lượt mua tăng thêm dự kiến)
-    s.t.  sum_s  C4_s * n_s * x_s <= B     (tổng chi phí không vượt ngân sách)
-          x_s in {0, 1}
-  C1_s = k * uplift trung bình (k là hệ số GIẢ ĐỊNH của gói), n_s = số khách, C4_s = chi phí mỗi khách
-  (GIẢ ĐỊNH). Phân khúc "Không gửi" ở Bước 6 không tham gia.
+Bài toán (task tuần 3, mục 3.4), giải bằng scipy.optimize.linprog (HiGHS):
+    max   sum_i  phi_i * x_i                 phi_i = luồng ròng PROMETHEE II của hộ i (Bước 7)
+    s.t.  sum_i  c_i * x_i <= B              c_i = gói_i * p_redeem_cost(hạng của i), USD
+          0 <= x_i <= 1,   x_i = 0 nếu uplift_i <= 0
+  x_i liên tục: nghiệm là "knapsack phân số" - mọi hộ có x = 0 hoặc 1, nhiều nhất một hộ có 0 < x < 1.
+  B mặc định = B_TY_LE (50%) x tổng c_i của các hộ có uplift > 0 (src/config.py). Hộ có phi <= 0 không bao giờ được
+  chọn (tăng x làm giảm mục tiêu), nên ngân sách lớn có thể không dùng hết (notes/cau-hoi-mo.md Q4).
 
-Đầu vào:  data/processed/ranking.csv (Bước 7), data/processed/segments.csv (Bước 6)
-Đầu ra:   data/processed/allocation.csv
+Đầu vào:  data/processed/ho/ranking.csv (Bước 7)
+Đầu ra:
+  data/processed/ho/allocation.csv         TỪNG HỘ: household_key, hạng, gói, uplift, phi, x, chi phí - chỉ local
+  data/processed/allocation_summary.csv    theo hạng + dòng tổng (không có hộ)
 """
 import argparse
 import sys
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import Bounds, LinearConstraint, milp
+from scipy.optimize import linprog
 
-from src.paths import DATA_PROCESSED
-
-sys.stdout.reconfigure(encoding="utf-8")
-
-B_MAC_DINH = 500_000_000  # đồng; VÍ DỤ để chạy thử, người dùng nhập ngân sách thật bằng --B
+from src import config as C
+from src.paths import DATA_HO, DATA_PROCESSED, tao_thu_muc
 
 
-def phan_bo(chon: pd.DataFrame, B: float) -> np.ndarray:
-    """Giải bài toán 0/1. chon: mỗi phân khúc một dòng (gói đã chọn). Trả về mảng x (0/1)."""
-    gia_tri = (chon["C1_hieu_qua"] * chon["so_khach"]).to_numpy()
-    chi_phi = (chon["C4_chi_phi"] * chon["so_khach"]).to_numpy()
-    n = len(chon)
-    kq = milp(c=-gia_tri,                                    # milp tìm min nên đổi dấu
-              constraints=LinearConstraint(chi_phi[None, :], -np.inf, B),
-              integrality=np.ones(n), bounds=Bounds(0, 1))
-    if not kq.success:
-        raise RuntimeError(f"milp không giải được: {kq.message}")
-    return np.round(kq.x).astype(int)
+def ngan_sach_mac_dinh(alt: pd.DataFrame, ty_le: float = C.B_TY_LE) -> float:
+    """B = ty_le x tổng chi phí kỳ vọng nếu gửi mọi hộ có uplift > 0."""
+    return float(ty_le * alt.loc[alt["uplift"] > 0, "chi_phi"].sum())
 
 
-def run(rank: pd.DataFrame, seg: pd.DataFrame, B: float) -> pd.DataFrame:
-    """Bảng phân bổ: mọi phân khúc (kể cả 'Không gửi'), cột duoc_gui = 1 nếu được gửi."""
-    chon = rank[rank["duoc_chon"]].sort_values("segment").reset_index(drop=True)
-    x = phan_bo(chon, B)
-    out = chon[["segment", "ma_goi", "ten_goi", "so_khach", "C1_hieu_qua", "C4_chi_phi", "phi", "hang_II"]].copy()
-    out["tong_chi_phi"] = out["C4_chi_phi"] * out["so_khach"]
-    out["luot_mua_tang_du_kien"] = out["C1_hieu_qua"] * out["so_khach"]
-    out["hieu_qua_tren_1_trieu"] = out["luot_mua_tang_du_kien"] / out["tong_chi_phi"] * 1e6
-    out["duoc_gui"] = x
+def giai_lp(phi, c, uplift, B: float) -> np.ndarray:
+    """max phi.x  s.t. c.x <= B, 0 <= x <= 1, x = 0 nếu uplift <= 0. Trả về x."""
+    phi, c, uplift = (np.asarray(v, dtype=float) for v in (phi, c, uplift))
+    ub = np.where(uplift > 0, 1.0, 0.0)
+    kq = linprog(-phi, A_ub=c[None, :], b_ub=[B], bounds=np.column_stack([np.zeros_like(ub), ub]),
+                 method="highs")
+    if kq.status != 0:
+        raise RuntimeError(f"linprog không giải được: {kq.message}")
+    x = np.clip(kq.x, 0, 1)
+    x[np.abs(x) < 1e-9] = 0.0
+    x[np.abs(x - 1) < 1e-9] = 1.0
+    return x
 
-    khong_gui = seg.loc[seg["trang_thai"] == "Không gửi", ["segment", "so_khach"]]
-    if len(khong_gui):
-        khong_gui = khong_gui.assign(ten_goi="Không gửi", duoc_gui=0)
-        out = pd.concat([out, khong_gui], ignore_index=True).sort_values("segment")
+
+def run(rank: pd.DataFrame, B: float | None = None) -> tuple[pd.DataFrame, float]:
+    """Bảng phân bổ từng hộ và B đã dùng."""
+    B = ngan_sach_mac_dinh(rank) if B is None else float(B)
+    x = giai_lp(rank["phi"], rank["chi_phi"], rank["uplift"], B)
+    out = rank[["household_key", "tier", "tier_name", "goi", "uplift", "S", "phi", "hang_II", "chi_phi"]].copy()
+    out = out.rename(columns={"chi_phi": "c_i"})
+    out["x"] = x
+    out["chi_phi"] = out["c_i"] * out["x"]
+    out["uplift_ky_vong"] = out["uplift"] * out["x"]
     out["ngan_sach"] = B
-    return out.reset_index(drop=True)
+    return out.sort_values(["x", "phi"], ascending=False).reset_index(drop=True), B
+
+
+def tom_tat(out: pd.DataFrame) -> pd.DataFrame:
+    """Theo hạng + dòng tổng: số hộ, số hộ đủ điều kiện, số được gửi, chi phí, uplift kỳ vọng."""
+    g = out.assign(du=out["uplift"] > 0, gui=out["x"] > 0, phan_so=(out["x"] > 0) & (out["x"] < 1))
+    agg = dict(so_ho=("household_key", "size"), so_ho_uplift_duong=("du", "sum"), so_ho_duoc_gui=("gui", "sum"),
+               so_ho_x_phan_so=("phan_so", "sum"), tong_x=("x", "sum"), chi_phi=("chi_phi", "sum"),
+               uplift_ky_vong=("uplift_ky_vong", "sum"))
+    t = g.groupby(["tier", "tier_name"]).agg(**agg).sort_index(ascending=False).reset_index()
+    t.insert(4, "goi_khi_gui", t["tier"].map(out.loc[out["goi"] > 0].groupby("tier")["goi"].max()).fillna(0.0))
+    tong = dict(tier=0, tier_name="Tổng", goi_khi_gui=np.nan, so_ho=len(g), so_ho_uplift_duong=int(g["du"].sum()),
+                so_ho_duoc_gui=int(g["gui"].sum()), so_ho_x_phan_so=int(g["phan_so"].sum()), tong_x=g["x"].sum(),
+                chi_phi=g["chi_phi"].sum(), uplift_ky_vong=g["uplift_ky_vong"].sum())
+    t = pd.concat([t, pd.DataFrame([tong])], ignore_index=True)
+    t["ngan_sach"] = out["ngan_sach"].iat[0]
+    t["ty_le_ngan_sach_da_dung"] = t["chi_phi"] / t["ngan_sach"]
+    return t
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--B", type=float, default=B_MAC_DINH, help="ngân sách (đồng)")
-    args = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--B", type=float, default=None, help="ngân sách (USD); mặc định B_TY_LE x tổng c_i (uplift > 0)")
+    a = ap.parse_args()
+    tao_thu_muc()
 
-    rank = pd.read_csv(DATA_PROCESSED / "ranking.csv")
-    seg = pd.read_csv(DATA_PROCESSED / "segments.csv")
-    out = run(rank, seg, args.B)
-    out.to_csv(DATA_PROCESSED / "allocation.csv", index=False, encoding="utf-8-sig")
+    rank = pd.read_csv(DATA_HO / "ranking.csv")
+    out, B = run(rank, a.B)
+    out.to_csv(DATA_HO / "allocation.csv", index=False, encoding="utf-8-sig")
+    t = tom_tat(out)
+    t.round(4).to_csv(DATA_PROCESSED / "allocation_summary.csv", index=False, encoding="utf-8-sig")
 
-    gui = out[out["duoc_gui"] == 1]
-    print(f"Ngân sách B = {args.B:,.0f}đ (chi phí gói là GIẢ ĐỊNH)")
+    tong = t.iloc[-1]
+    print(f"Ngân sách B = {B:,.2f} USD ({'--B' if a.B is not None else f'{C.B_TY_LE:.0%} tổng c_i của hộ uplift > 0'})")
     with pd.option_context("display.width", 200):
-        print(out[["segment", "ten_goi", "so_khach", "tong_chi_phi", "luot_mua_tang_du_kien",
-                   "hieu_qua_tren_1_trieu", "hang_II", "duoc_gui"]].round(2).to_string(index=False))
-    print(f"\nGửi {len(gui)}/{len(out)} phân khúc, {gui['so_khach'].sum():,} khách")
-    print(f"Đã dùng {gui['tong_chi_phi'].sum():,.0f}đ = {gui['tong_chi_phi'].sum() / args.B:.2%} ngân sách; "
-          f"còn dư {args.B - gui['tong_chi_phi'].sum():,.0f}đ")
-    print(f"Lượt mua tăng thêm dự kiến: {gui['luot_mua_tang_du_kien'].sum():,.1f}")
-    print("Đã lưu data/processed/allocation.csv")
+        print(t.round(3).to_string(index=False))
+    print(f"\nGửi {int(tong.so_ho_duoc_gui):,} hộ (trong đó {int(tong.so_ho_x_phan_so)} hộ x phân số), "
+          f"dùng {tong.chi_phi:,.2f} USD = {tong.ty_le_ngan_sach_da_dung:.1%} ngân sách; "
+          f"uplift kỳ vọng {tong.uplift_ky_vong:,.2f} USD/tuần; tổng phi.x = {(out.phi * out.x).sum():.4f}")
+    print("Đã lưu data/processed/ho/allocation.csv, allocation_summary.csv")
 
 
 if __name__ == "__main__":
