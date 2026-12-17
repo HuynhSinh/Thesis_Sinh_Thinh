@@ -211,7 +211,8 @@ def test_tong_chi_phi_khong_vuot_B(du_lieu, B):
     assert (chon["x"] * chon["Chi phí kỳ vọng (USD)"]).sum() <= B + 1e-3
     assert float(at.metric[1].value.replace(",", "")) <= B + 1e-2
     # cả 2 cách đơn giản để so sánh cũng không vượt B
-    so_sanh = at.dataframe[0].value
+    so_sanh = [d.value for d in at.dataframe if "Cách chọn" in d.value.columns][0]
+    assert len(so_sanh) == 3
     assert (so_sanh["Chi phí (USD)"] <= B + 1e-6).all()
 
 
