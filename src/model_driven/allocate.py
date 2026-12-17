@@ -26,15 +26,15 @@ from src import config as C
 from src.paths import DATA_HO, DATA_PROCESSED, tao_thu_muc
 
 
-def ngan_sach_mac_dinh(alt: pd.DataFrame, ty_le: float = C.B_TY_LE) -> float:
-    """B = ty_le x tổng chi phí kỳ vọng nếu gửi mọi hộ có uplift > 0."""
-    return float(ty_le * alt.loc[alt["uplift"] > 0, "chi_phi"].sum())
+def ngan_sach_mac_dinh(alt: pd.DataFrame, ty_le: float = C.B_TY_LE, nguong: float = 0.0) -> float:
+    """B = ty_le x tổng chi phí kỳ vọng nếu gửi mọi hộ có uplift > nguong (mặc định 0)."""
+    return float(ty_le * alt.loc[alt["uplift"] > nguong, "chi_phi"].sum())
 
 
-def giai_lp(phi, c, uplift, B: float) -> np.ndarray:
-    """max phi.x  s.t. c.x <= B, 0 <= x <= 1, x = 0 nếu uplift <= 0. Trả về x."""
+def giai_lp(phi, c, uplift, B: float, nguong: float = 0.0) -> np.ndarray:
+    """max phi.x  s.t. c.x <= B, 0 <= x <= 1, x = 0 nếu uplift <= nguong (mặc định 0). Trả về x."""
     phi, c, uplift = (np.asarray(v, dtype=float) for v in (phi, c, uplift))
-    ub = np.where(uplift > 0, 1.0, 0.0)
+    ub = np.where(uplift > nguong, 1.0, 0.0)
     kq = linprog(-phi, A_ub=c[None, :], b_ub=[B], bounds=np.column_stack([np.zeros_like(ub), ub]),
                  method="highs")
     if kq.status != 0:
@@ -45,10 +45,10 @@ def giai_lp(phi, c, uplift, B: float) -> np.ndarray:
     return x
 
 
-def run(rank: pd.DataFrame, B: float | None = None) -> tuple[pd.DataFrame, float]:
+def run(rank: pd.DataFrame, B: float | None = None, nguong: float = 0.0) -> tuple[pd.DataFrame, float]:
     """Bảng phân bổ từng hộ và B đã dùng."""
-    B = ngan_sach_mac_dinh(rank) if B is None else float(B)
-    x = giai_lp(rank["phi"], rank["chi_phi"], rank["uplift"], B)
+    B = ngan_sach_mac_dinh(rank, nguong=nguong) if B is None else float(B)
+    x = giai_lp(rank["phi"], rank["chi_phi"], rank["uplift"], B, nguong)
     out = rank[["household_key", "tier", "tier_name", "goi", "uplift", "S", "phi", "hang_II", "chi_phi"]].copy()
     out = out.rename(columns={"chi_phi": "c_i"})
     out["x"] = x
@@ -56,6 +56,22 @@ def run(rank: pd.DataFrame, B: float | None = None) -> tuple[pd.DataFrame, float
     out["uplift_ky_vong"] = out["uplift"] * out["x"]
     out["ngan_sach"] = B
     return out.sort_values(["x", "phi"], ascending=False).reset_index(drop=True), B
+
+
+def chon_tham_lam(df: pd.DataFrame, thu_tu: list[str], B: float, chi_du_dieu_kien: bool = False,
+                  nguong: float = 0.0) -> pd.DataFrame:
+    """Cách chọn ĐƠN GIẢN để so sánh với LP: sắp hộ theo các cột `thu_tu` (giảm dần), lấy lần lượt từ trên xuống
+    khi tổng chi phí c_i còn <= B (hộ nào không vừa thì bỏ qua, xét hộ sau).
+    df cần cột household_key, chi_phi, uplift và các cột trong thu_tu. chi_du_dieu_kien: chỉ xét hộ uplift > nguong.
+    Trả về df đã sắp với cột x (0/1)."""
+    d = df[df["uplift"] > nguong] if chi_du_dieu_kien else df
+    d = d.sort_values(thu_tu, ascending=False, kind="stable").copy()
+    x, tong = np.zeros(len(d)), 0.0
+    for i, c in enumerate(d["chi_phi"].to_numpy(dtype=float)):
+        if tong + c <= B + 1e-12:
+            x[i], tong = 1.0, tong + c
+    d["x"] = x
+    return d
 
 
 def tom_tat(out: pd.DataFrame) -> pd.DataFrame:

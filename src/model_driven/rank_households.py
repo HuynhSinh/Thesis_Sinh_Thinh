@@ -80,10 +80,11 @@ def bang_danh_gia(alt: pd.DataFrame, w, ham: list[dict]) -> pd.DataFrame:
     return pd.concat([head, body], ignore_index=True)
 
 
-def run(alt: pd.DataFrame, w=None, alpha=C.ALPHA, kieu_sigma=C.KIEU_SIGMA):
-    """Chạy PROMETHEE trên mọi hộ. Trả về (ranking, ham, kq)."""
+def run(alt: pd.DataFrame, w=None, alpha=C.ALPHA, kieu_sigma=C.KIEU_SIGMA, ham_cfg=None):
+    """Chạy PROMETHEE trên mọi hộ. Trả về (ranking, ham, kq).
+    ham_cfg: cấu hình hàm ưu tiên dạng như C.PROMETHEE_HAM (ngưỡng số hoặc "x_std"); mặc định lấy từ config."""
     w = C.PROMETHEE_W if w is None else w
-    ham = cau_hinh_ham(alt)
+    ham = cau_hinh_ham(alt, ham_cfg)
     kq = pm.chay_promethee(alt[C.PROMETHEE_CRITERIA].to_numpy(dtype=float), C.PROMETHEE_HUONG, w, ham,
                            alpha=alpha, kieu_sigma=kieu_sigma)
     rank = alt.copy()

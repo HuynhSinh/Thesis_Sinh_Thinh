@@ -21,6 +21,7 @@ BUOC = [
     ("src.model_driven.allocate", [], "Bước 8: quy hoạch tuyến tính"),
     ("src.model_driven.sensitivity", [], "Bước 9: độ nhạy"),
     ("src.model_driven.bao_cao_rfm", [], "Sinh docs/rfm_ket_qua.md"),
+    ("src.model_driven.app_data", [], "Xuất dữ liệu cho giao diện (data/processed/app/)"),
 ]
 
 

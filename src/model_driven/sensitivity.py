@@ -39,6 +39,42 @@ def _mot_kich_ban(ten: str, rank: pd.DataFrame, B: float, goc: set | None, model
     return theo_hang, tom, tap
 
 
+def duong_ngan_sach(rank: pd.DataFrame, cac_B, nguong: float = 0.0) -> pd.DataFrame:
+    """Giải lại LP ở nhiều mức B (phi giữ nguyên). Mỗi mức một dòng: số hộ gửi, chi phí, uplift kỳ vọng, tổng phi.x."""
+    rows = []
+    for B in cac_B:
+        out, _ = allocate.run(rank, float(B), nguong)
+        rows.append(dict(ngan_sach=float(B), so_ho_gui=int((out["x"] > 0).sum()), chi_phi=out["chi_phi"].sum(),
+                         uplift_ky_vong=out["uplift_ky_vong"].sum(), tong_phi_x=float((out["phi"] * out["x"]).sum())))
+    return pd.DataFrame(rows)
+
+
+def do_nhay_trong_so(alt: pd.DataFrame, w, top_n: int, B: float, delta: float = 0.1, ham_cfg=None,
+                     nguong: float = 0.0) -> pd.DataFrame:
+    """Tăng / giảm từng trọng số PROMETHEE một lượng delta (cắt về [0, 1]), chạy lại PROMETHEE + LP.
+    Mỗi kịch bản một dòng: số hộ trong top N (theo phi) thay đổi so với gốc, Jaccard tập hộ được LP chọn."""
+    w = list(map(float, w))
+    rank0, _, _ = rank_households.run(alt, w, ham_cfg=ham_cfg)
+    top0 = set(rank0.nsmallest(top_n, "hang_II")["household_key"])
+    out0, _ = allocate.run(rank0, B, nguong)
+    gui0 = set(out0.loc[out0.x > 0, "household_key"])
+    rows = []
+    for j, ten in enumerate(C.PROMETHEE_CRITERIA):
+        for dau in (+1, -1):
+            w2 = w.copy()
+            w2[j] = float(np.clip(w2[j] + dau * delta, 0, 1))
+            if w2 == w or sum(w2) <= 0:
+                continue
+            r, _, _ = rank_households.run(alt, w2, ham_cfg=ham_cfg)
+            top = set(r.nsmallest(top_n, "hang_II")["household_key"])
+            out, _ = allocate.run(r, B, nguong)
+            gui = set(out.loc[out.x > 0, "household_key"])
+            rows.append(dict(tieu_chi=ten, thay_doi=f"{dau * delta:+.2f}", trong_so=tuple(round(v, 3) for v in w2),
+                             so_ho_top_n_thay_doi=len(top - top0), jaccard_lp=len(gui & gui0) / max(len(gui | gui0), 1),
+                             so_ho_gui=len(gui), uplift_ky_vong=out["uplift_ky_vong"].sum()))
+    return pd.DataFrame(rows)
+
+
 def run():
     r = rfm.run()
     uplift = pd.read_csv(DATA_HO / "hh_uplift.csv")

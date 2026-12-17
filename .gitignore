@@ -48,3 +48,5 @@ data/raw/dunnhumby/
 data/interim/
 # Kết quả từng hộ (có household_key) — chỉ để local, KHÔNG commit (repo public)
 data/processed/ho/
+# Dữ liệu cho giao diện Streamlit (có household_key) — chỉ local
+data/processed/app/

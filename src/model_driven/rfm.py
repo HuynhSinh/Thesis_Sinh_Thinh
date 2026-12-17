@@ -57,10 +57,15 @@ def compute_rfm(tx: pd.DataFrame, ref: int) -> pd.DataFrame:
                      monetary=("value", "sum")).reset_index())
     h["monetary"] = h["monetary"].astype(float)
     h["recency_days"] = ref - h["last"]
+    return diem_rfm(h.drop(columns="last"))
+
+
+def diem_rfm(h: pd.DataFrame) -> pd.DataFrame:
+    """Điểm R, F, M (1-5) từ giá trị thô recency_days, frequency, monetary (sửa tại chỗ và trả về h)."""
     h["R"] = quintile_score(h["recency_days"], higher_is_better=False)
     h["F"] = quintile_score(h["frequency"])
     h["M"] = quintile_score(h["monetary"])
-    return h.drop(columns="last")
+    return h
 
 
 def score_total(h: pd.DataFrame, weights=C.WEIGHTS) -> pd.Series:
@@ -143,6 +148,8 @@ def snap_offer(v: float, levels: dict[str, float]) -> float:
 
 def map_offers(median_monetary: pd.Series, levels: dict[str, float]) -> tuple[pd.Series, pd.Series]:
     """Mục tiêu và gói của từng hạng. median_monetary: index = hạng."""
+    if pd.isna(median_monetary.get(C.ANCHOR_TIER)):
+        raise ValueError(f"Hạng neo {C.ANCHOR_TIER} không có hộ nào (thử trọng số RFM khác)")
     target = levels["mid"] * median_monetary / median_monetary.loc[C.ANCHOR_TIER]
     return target.rename("target_value"), target.map(lambda v: snap_offer(v, levels)).rename("offer_value")
 
@@ -158,11 +165,28 @@ def offer_if_persuadable(offer_value: pd.Series, levels: dict[str, float]) -> pd
     return offer_value.where(offer_value > 0, levels["low"]).rename("offer_if_persuadable")
 
 
+def cap_theo_ho(data: dict) -> pd.DataFrame:
+    """Mỗi hộ: số cặp (hộ, chiến dịch) được gửi và số cặp có đổi coupon."""
+    return (campaign_pairs(data).groupby("household_key")
+            .agg(pairs_sent=("responded", "size"), pairs_responded=("responded", "sum")).reset_index())
+
+
 def tier_summary(data: dict, h: pd.DataFrame, levels: dict[str, float]) -> pd.DataFrame:
     """Bảng theo hạng (index 1..5): số hộ, R/F/M trung vị, doanh thu, cặp được gửi, p_redeem, gói, chi phí."""
-    pairs = campaign_pairs(data).merge(h[["household_key", "tier"]], on="household_key")
-    resp = pairs.groupby("tier").agg(households_targeted=("household_key", "nunique"),
-                                     pairs_sent=("responded", "size"), p_redeem=("responded", "mean"))
+    h = h.drop(columns=[c for c in ("pairs_sent", "pairs_responded") if c in h.columns])
+    h = h.merge(cap_theo_ho(data), on="household_key", how="left")
+    h[["pairs_sent", "pairs_responded"]] = h[["pairs_sent", "pairs_responded"]].fillna(0).astype(int)
+    return tier_summary_tu_ho(h, levels)
+
+
+def tier_summary_tu_ho(h: pd.DataFrame, levels: dict[str, float]) -> pd.DataFrame:
+    """Như tier_summary() nhưng lấy số cặp gửi / đổi từ cột pairs_sent, pairs_responded của từng hộ
+    (dùng cho giao diện: tính lại khi đổi trọng số RFM mà không cần đọc lại dữ liệu gốc)."""
+    g = h.assign(_targeted=(h["pairs_sent"] > 0).astype(int)).groupby("tier")
+    resp = pd.DataFrame({"households_targeted": g["_targeted"].sum(), "pairs_sent": g["pairs_sent"].sum(),
+                         "_responded": g["pairs_responded"].sum()})
+    resp["p_redeem"] = (resp["_responded"] / resp["pairs_sent"]).where(resp["pairs_sent"] > 0)
+    resp = resp.drop(columns="_responded")
     ts = (h.groupby("tier").agg(households=("household_key", "size"),
                                 median_recency_days=("recency_days", "median"),
                                 median_frequency=("frequency", "median"),
@@ -189,6 +213,16 @@ def gan_goi_cho_ho(h: pd.DataFrame, ts: pd.DataFrame) -> pd.DataFrame:
     h = h.drop(columns=[c for c in cols if c in h.columns]).merge(ts[cols], left_on="tier", right_index=True)
     h["expected_cost"] = h["offer_if_persuadable"] * h["p_redeem_cost"]
     return h
+
+
+def tinh_tu_bang_ho(hh: pd.DataFrame, face_values, weights=C.WEIGHTS):
+    """Toàn bộ Bước 5 từ bảng từng hộ (giao diện dùng): hh có household_key, recency_days, frequency, monetary,
+    pairs_sent, pairs_responded; face_values = mệnh giá các lượt đổi đã khớp.
+    Trả về (h: từng hộ có điểm, S, hạng, gói, c_i; ts: theo hạng; levels: P10/P50/P95)."""
+    h = assign_tier(diem_rfm(hh.copy()), tuple(weights))
+    levels = offer_levels(pd.Series(face_values, dtype=float))
+    ts = tier_summary_tu_ho(h, levels)
+    return gan_goi_cho_ho(h, ts), ts, levels
 
 
 # ---------------------------------------------------------------------------- 3. kiểm chứng

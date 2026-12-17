@@ -29,16 +29,16 @@ COLS = ["household_key", "tier", "tier_name", "R", "F", "M", "S", "monetary", "o
         "p_redeem_cost", "uplift", "chi_phi", "du_dieu_kien"]
 
 
-def build(h: pd.DataFrame, uplift: pd.DataFrame, model: str = C.MODEL) -> pd.DataFrame:
+def build(h: pd.DataFrame, uplift: pd.DataFrame, model: str = C.MODEL, nguong: float = 0.0) -> pd.DataFrame:
     """h: bảng từng hộ của rfm.run() (đã có offer_value, offer_if_persuadable, p_redeem_cost, expected_cost).
-    uplift: household_key + cột uplift_x / uplift_dr."""
+    uplift: household_key + cột uplift_x / uplift_dr. nguong: hộ đủ điều kiện khi uplift > nguong (mặc định 0)."""
     col = C.UPLIFT_COL[model]
     df = h.merge(uplift[["household_key", col]], on="household_key", how="left", validate="one_to_one")
     thieu = df[col].isna().sum()
     if thieu:
         raise ValueError(f"{thieu} hộ có RFM nhưng thiếu uplift ({col})")
     df["uplift"] = df[col]
-    df["du_dieu_kien"] = df["uplift"] > 0
+    df["du_dieu_kien"] = df["uplift"] > nguong
     df["goi"] = np.where(df["offer_value"] > 0, df["offer_value"],
                          np.where(df["du_dieu_kien"], df["offer_if_persuadable"], 0.0))
     df["chi_phi"] = df["expected_cost"]  # = offer_if_persuadable * p_redeem_cost
