@@ -219,7 +219,8 @@ def tinh_tu_bang_ho(hh: pd.DataFrame, face_values, weights=C.WEIGHTS):
     """Toàn bộ Bước 5 từ bảng từng hộ (giao diện dùng): hh có household_key, recency_days, frequency, monetary,
     pairs_sent, pairs_responded; face_values = mệnh giá các lượt đổi đã khớp.
     Trả về (h: từng hộ có điểm, S, hạng, gói, c_i; ts: theo hạng; levels: P10/P50/P95)."""
-    h = assign_tier(diem_rfm(hh.copy()), tuple(weights))
+    cols = ["household_key", "recency_days", "frequency", "monetary", "pairs_sent", "pairs_responded"]
+    h = assign_tier(diem_rfm(hh[cols].copy()), tuple(weights))
     levels = offer_levels(pd.Series(face_values, dtype=float))
     ts = tier_summary_tu_ho(h, levels)
     return gan_goi_cho_ho(h, ts), ts, levels

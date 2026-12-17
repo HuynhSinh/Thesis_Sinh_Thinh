@@ -7,7 +7,8 @@
 - Thời hạn: khoảng 5 tháng, tính từ cuối 11/2026.
 - Giai đoạn hiện tại (18/12/2026, nhánh `tuan-3-dunnhumby`, chưa merge vào `main`): đã chuyển toàn luồng A → B → C sang
   **Dunnhumby "The Complete Journey"** với phân khúc và mức ưu đãi theo **RFM**. Luồng X5 tuần 2 nằm ở `archive/x5_tuan2/`.
-  Còn mở: xem `notes/tuan-3/bao-cao-chay-tu-dong.md` (mục "Cần quyết định"); chưa làm web app, GAIA, PROMETHEE V.
+  Còn mở: xem `notes/tuan-3/bao-cao-chay-tu-dong.md` (mục "Cần quyết định"); chưa làm GAIA, PROMETHEE V.
+  Giao diện bản cơ bản (Streamlit + Plotly, localhost) đã có trong `app/`: xem `notes/tuan-3/bao-cao-giao-dien.md`.
 
 ## Các quyết định đã chốt
 - Hybrid DSS: **data-driven** (causal ML / uplift modeling) chạy trước, sau đó đến **model-driven** (PROMETHEE),
@@ -60,7 +61,12 @@ src/model_driven/      [Sinh] Phần B (PROMETHEE) và C (phân bổ).
   allocate.py            Bước 8: LP (scipy linprog) max Σφx, Σcx <= B -> ho/allocation.csv, allocation_summary.csv
   sensitivity.py         Bước 9: độ nhạy theo B, trọng số, mô hình DR -> sensitivity*.csv
   bao_cao_rfm.py         Sinh docs/rfm_ket_qua.md từ các CSV tổng hợp
-tests/                 [Sinh] test_promethee.py (20 test ví dụ tay), test_rfm.py, test_phan_bo.py.
+  app_data.py            Xuất dữ liệu cho giao diện -> data/processed/app/ (households.parquet... KHÔNG commit)
+app/                   [Sinh] Giao diện Streamlit: streamlit_app.py (thanh bên + st.navigation), common.py (đọc dữ liệu,
+                       tham số, gọi hàm src/ có cache), trang/1..7 (KHÔNG đặt tên thư mục "pages": Streamlit sẽ
+                       bật chế độ đa trang cũ và bỏ qua file chính khi chạy lại). App không viết lại thuật toán.
+tests/                 [Sinh] test_promethee.py (20 test ví dụ tay), test_rfm.py, test_phan_bo.py,
+                       test_app.py (AppTest, 200 hộ giả; đổi thư mục dữ liệu bằng biến môi trường DSS_APP_DATA).
 data/raw/dunnhumby/    8 CSV gốc Dunnhumby. KHÔNG commit. (data/raw/ còn dữ liệu X5 cũ, không dùng.)
 data/interim/dunnhumby_thinh/  10 file trung gian của Thịnh (hh_campaign.csv...). KHÔNG commit.
 data/processed/        CSV TỔNG HỢP (theo hạng / kịch bản / mô hình) - có commit.
@@ -95,9 +101,13 @@ python -m venv .venv
 .venv\Scripts\python -m src.model_driven.allocate       # [--B 114.77]  (USD; mặc định 50% tổng c_i của hộ uplift > 0)
 .venv\Scripts\python -m src.model_driven.sensitivity
 .venv\Scripts\python -m src.model_driven.bao_cao_rfm
+.venv\Scripts\python -m src.model_driven.app_data       # dữ liệu cho giao diện
+
+# Giao diện (http://localhost:8501), hoặc bấm đúp run_app.bat
+.venv\Scripts\streamlit run app/streamlit_app.py
 
 # Kiểm tra
-.venv\Scripts\python -m pytest tests -v                 # 57 test
+.venv\Scripts\python -m pytest tests -v                 # 93 test (57 + 36 test giao diện)
 .venv\Scripts\python -m src.model_driven.promethee      # in ví dụ tính tay
 ```
 - Đã chạy trên Python 3.13.2 (Windows). Mọi bước dùng seed cố định (42): chạy lại cho kết quả giống hệt,

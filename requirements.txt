@@ -11,3 +11,7 @@ polars==2.2.0          # chỉ dùng trong archive/x5_tuan2 (features.py X5); lu
 # Phần B, C (Sinh)
 scipy==1.18.1          # linprog (HiGHS) cho quy hoạch tuyến tính
 pytest==9.2.0
+
+# Giao diện (app/, bản cơ bản chạy localhost)
+streamlit==1.68.0
+plotly==7.2.0
