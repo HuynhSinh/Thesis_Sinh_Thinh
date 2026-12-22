@@ -1,5 +1,7 @@
 # Luồng hệ thống (tuần 3): từ dữ liệu Dunnhumby đến kế hoạch phân bổ ưu đãi
 
+> Mô tả luồng tuần 3, sẽ thay khi tuần 4 xong.
+
 > Nhóm: Sinh, Thịnh · Cập nhật 18/12/2026 (nhánh `tuan-3-dunnhumby`).
 > Mọi con số lấy từ lần chạy thật `python -m src.run_all` ngày 18/12/2026. Số tổng hợp chi tiết: [rfm_ket_qua.md](rfm_ket_qua.md).
 > Bản luồng X5 tuần 2 (10 phân khúc KMeans, gói 5k/10k/20k giả định): `archive/x5_tuan2/luong_he_thong_x5.md`.
@@ -152,7 +154,7 @@ và gọi lại đúng các hàm của bước 5–9 (`rfm.tinh_tu_bang_ho`, `al
 `allocate.run`, `sensitivity.*`), không viết lại thuật toán. Thanh bên: trọng số PROMETHEE (chuẩn hóa tổng = 1),
 hàm ưu tiên + q/p/s, ngân sách B, ngưỡng uplift, trọng số RFM, mô hình uplift. 7 trang: Tổng quan, Phân khúc RFM,
 Mức ưu đãi, PROMETHEE, Phân bổ (LP so với 2 cách chọn đơn giản), Độ nhạy, Kiểm chứng RFM.
-Mỗi lần đổi tham số tính lại khoảng 1,1 giây trên 2.500 hộ. Hướng dẫn: `notes/tuan-3/bao-cao-giao-dien.md`.
+Mỗi lần đổi tham số tính lại khoảng 1,1 giây trên 2.500 hộ. Hướng dẫn: `archive/tuan-3/bao-cao-giao-dien.md`.
 
 ## Phụ lục: lệnh chạy (từ gốc repo, Windows)
 

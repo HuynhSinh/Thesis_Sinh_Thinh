@@ -6,7 +6,6 @@ numpy==2.5.5
 pandas==3.1.2
 pyarrow==26.0.1        # đọc/ghi parquet (data/processed/ho/*.parquet)
 matplotlib==3.11.2
-polars==2.2.0          # chỉ dùng trong archive/x5_tuan2 (features.py X5); luồng chính không cần
 
 # Phần B, C (Sinh)
 scipy==1.18.1          # linprog (HiGHS) cho quy hoạch tuyến tính

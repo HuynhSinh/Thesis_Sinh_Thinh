@@ -1,6 +1,6 @@
 # Causal ML / uplift modeling: tổng hợp ghi chú nhóm
 
-> Tổng hợp ngày 11/12/2026 từ `notes/raw/md/`, đã đối chiếu với `references/`. Cách viết tắt và ký hiệu giống [promethee.md](promethee.md):
+> Tổng hợp ngày 11/12/2026 từ `archive/tuan-1/md/`, đã đối chiếu với `references/`. Cách viết tắt và ký hiệu giống [promethee.md](promethee.md):
 > **[Sinh]**, **[W1]** = `bao cao week1`, **[KLC]** = kết luận chung; **LH** = Langen & Huber (2023); **AG** = Albert & Goldenberg (2021).
 > ✅ khớp · ⚠️ sai/lệch · ➕ thiếu · ❓ chưa có nguồn trong bộ tài liệu · 💡 đề xuất/suy luận của Claude.
 
@@ -21,7 +21,7 @@
 
 ✅ Khớp với LH (tr. 12, mục 5.1). ➕ GATE (tác động theo nhóm khách) là đại lượng nhóm dùng làm tiêu chí C1 của PROMETHEE, nhưng ghi chú chưa định nghĩa. Nguồn: LH (tr. 19, mục 6.3; kết quả ở tr. 24–26).
 
-**Nhiều loại ưu đãi.** AG (tr. 2) định nghĩa $\text{CATE}_Y(i,k)$, tác động của promotion $k$ lên xác suất mua của khách $i$, và $\text{CATE}_L(i,k)$, tác động lên doanh thu ròng. ➕ Nếu nhóm dùng Starbucks, với 10 ưu đãi, thì cần đúng dạng ký hiệu $\text{CATE}(i,k)$ này. Ghi chú hiện chưa có.
+**Nhiều loại ưu đãi.** AG (tr. 2) định nghĩa $\text{CATE}_Y(i,k)$, tác động của promotion $k$ lên xác suất mua của khách $i$, và $\text{CATE}_L(i,k)$, tác động lên doanh thu ròng.
 
 ## 3. Giả định nhận dạng
 
@@ -31,14 +31,6 @@
 - Conditional independence, còn gọi là "selection on observables" hay unconfoundedness: tr. 13.
 - Common support: tr. 13–15.
 - SUTVA: tr. 14. LH giải thích SUTVA gồm hai ý: coupon của khách này không ảnh hưởng đến kết quả của khách khác, và không tồn tại nhiều "phiên bản" coupon khác nhau.
-
-💡 Ý "không có nhiều phiên bản" đáng chú ý với Starbucks. Các ưu đãi gửi qua những kênh khác nhau (`channels`), nên có thể bị coi là nhiều phiên bản của cùng một treatment.
-
-⚠️ **Mâu thuẫn ngay trong [W1]:**
-- Tr. 3 viết "dữ liệu phát ưu đãi ngẫu nhiên (RCT) **như X5** đảm bảo hai giả định đầu".
-- Bảng so sánh ở tr. 6 lại ghi X5 "Phát ngẫu nhiên: **Chưa xác nhận**".
-
-Cần thống nhất lại. Xem Q6 trong [cau-hoi-mo.md](cau-hoi-mo.md).
 
 ## 4. Bốn nhóm khách
 
@@ -92,7 +84,7 @@ Kiểm tra nguồn trong bộ tài liệu:
 Ghi chú nhóm ([W1], tr. 4–5) đề xuất kết hợp ba thư viện:
 - **EconML** cho Causal Forest có khoảng tin cậy.
 - **CausalML** cho Uplift Tree và trường hợp nhiều ưu đãi.
-- **scikit-uplift** để tải dữ liệu X5 và tính Qini/AUUC.
+- **scikit-uplift** để tính Qini/AUUC.
 
 ❓ Không có tài liệu nào trong `references/` nói về các thư viện này. 💡 Một số ô trong bảng so sánh có thể đã lỗi thời hoặc sai. Dưới đây là điều Claude nhớ, **cần kiểm tra lại trên tài liệu chính thức của từng thư viện**:
 - EconML: giấy phép MIT. Các bản gần đây có module `econml.validate` (DRTester) tính được Qini/TOC, nên ô "Qini không có sẵn" có thể không còn đúng.
@@ -100,21 +92,7 @@ Ghi chú nhóm ([W1], tr. 4–5) đề xuất kết hợp ba thư viện:
 
 ## 9. Dữ liệu
 
-Tóm tắt ghi chú nhóm ([W1], tr. 5–7):
+Dữ liệu hiện dùng là Dunnhumby "The Complete Journey". Đây là dữ liệu quan sát, không phải RCT, và Qini của các mô hình
+uplift đang âm. Chi tiết ở `notes/thay-doi-phan-A-tuan-3.md`.
 
-| | Starbucks Rewards (đề xuất làm chính) | X5 RetailHero (đối chiếu) |
-|---|---|---|
-| Loại ưu đãi | 10 ưu đãi, 3 loại (BOGO, discount, informational) | 1 (gửi hoặc không gửi SMS) |
-| Chi phí ưu đãi | Có (`reward`) | Không có |
-| Dữ liệu thật? | Không, mô phỏng | Có |
-| Phát ngẫu nhiên? | Chưa xác nhận | Mâu thuẫn, xem mục 3 |
-| Quy mô | 17.000 khách, khoảng 306 nghìn sự kiện | 200.039 dòng `uplift_train`; tỷ lệ treatment 0,5 |
-
-Cách xử lý điểm yếu của Starbucks ([W1], tr. 7):
-- Kiểm tra cân bằng giữa các nhóm (balance check).
-- Dùng DR-learner hoặc Causal Forest (DML) nếu dữ liệu lệch.
-- Dựng bảng (X, T, Y) với đơn vị quan sát là (khách, lần nhận ưu đãi).
-- Đánh dấu các ưu đãi chồng lấn nhau, vì chúng vi phạm SUTVA.
-
-⚠️ [W1] (tr. 6) viết "trong **8 bộ** đã khảo sát" nhưng bảng chỉ liệt kê **4 bộ**.
-➕ **Thiếu một ứng viên quan trọng:** bộ dữ liệu coupon của LH, công khai trên Kaggle với tên "predicting-coupon-redemption" (LH, tr. 1, 10–12). Đây là dữ liệu bán lẻ thật, có nhiều loại coupon (LH ước lượng ATE theo loại coupon), và quan trọng nhất là **đã có kết quả công bố để đối chiếu**. Điểm yếu là dữ liệu quan sát, không phải RCT (LH, tr. 13–15). Xem Q5.
+➕ Bộ dữ liệu coupon của LH, công khai trên Kaggle với tên "predicting-coupon-redemption" (LH, tr. 1, 10–12), là dữ liệu bán lẻ thật, có nhiều loại coupon và đã có kết quả công bố để đối chiếu; điểm yếu là dữ liệu quan sát (LH, tr. 13–15).

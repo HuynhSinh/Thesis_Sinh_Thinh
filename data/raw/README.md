@@ -1,13 +1,17 @@
-# data/raw: dữ liệu X5 RetailHero (không đẩy lên GitHub)
+# data/raw: dữ liệu Dunnhumby "The Complete Journey" (KHÔNG commit)
 
-Các file trong thư mục này bị `.gitignore` chặn vì quá lớn. Mỗi người tự tải về máy.
+Repo public: dữ liệu gốc bị `.gitignore` chặn và **không được commit**. Mỗi người tự chép 8 CSV vào `data/raw/dunnhumby/`.
+Code đọc qua `src/dunnhumby.py`, đường dẫn lấy từ `DATA_DUNNHUMBY` trong `src/paths.py`.
 
-Nguồn: cuộc thi X5 RetailHero Uplift Modeling, https://ods.ai/competitions/x5-retailhero-uplift-modeling
-(hoặc hàm `fetch_x5` của scikit-uplift).
-
-| File | Dùng ở đâu |
+| File trong `data/raw/dunnhumby/` | Dùng ở đâu |
 |---|---|
-| `purchases.csv` (~4,5 GB) | `src/data_driven/features.py` |
-| `clients.csv` | `src/data_driven/features.py` |
-| `uplift_train.csv` | `features.py`, `run.py` |
-| `products.csv`, `uplift_test.csv`, `uplift_sample_submission.csv` | chưa dùng |
+| `transaction_data.csv` (~135 MB) | `dunnhumby.doc_giao_dich()`; chỉ đọc cột cần, giảm giá đổi sang số dương |
+| `campaign_table.csv` | `dunnhumby.doc_tat_ca()`, `src/data_driven/features.py` |
+| `campaign_desc.csv` | `dunnhumby.doc_tat_ca()`, `src/data_driven/features.py` |
+| `coupon.csv` | `dunnhumby.doc_tat_ca()` |
+| `coupon_redempt.csv` | `dunnhumby.doc_tat_ca()`, `src/data_driven/features.py` |
+| `hh_demographic.csv` | đọc được bằng `dunnhumby.doc_bang()`, luồng chính chưa dùng |
+| `product.csv` | đọc được bằng `dunnhumby.doc_bang()`, luồng chính chưa dùng |
+| `causal_data.csv` (~660 MB) | không đọc |
+
+Dữ liệu X5 của tuần 2 đã xóa khỏi máy ngày 22/12/2026 (xem `archive/x5_tuan2/README.md`).

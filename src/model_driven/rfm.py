@@ -1,6 +1,6 @@
 """Bước 5: RFM (Miglautsch 2000) - chấm điểm, xếp hạng, mức ưu đãi từ coupon thật, phân bổ gói, kiểm chứng.
 
-Port từ notes/tuan-3/rfm_segmentation_tham_khao.py (đã kiểm tra trên bản 84.51°) sang bản gốc Dunnhumby:
+Port từ archive/tuan-3/rfm_segmentation_tham_khao.py (đã kiểm tra trên bản 84.51°) sang bản gốc Dunnhumby:
 thời gian là số ngày DAY, giảm giá đã được loader (src/dunnhumby.py) đổi sang số dương.
 
 Chạy từ gốc repo:

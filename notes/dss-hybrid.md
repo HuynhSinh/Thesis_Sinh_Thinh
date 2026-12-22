@@ -1,6 +1,6 @@
 # DSS / IDSS, Hybrid DSS và kiến trúc web: tổng hợp ghi chú nhóm
 
-> Tổng hợp ngày 11/12/2026 từ `notes/raw/md/`, đã đối chiếu với `references/`. Cách viết tắt và ký hiệu giống [promethee.md](promethee.md):
+> Tổng hợp ngày 11/12/2026 từ `archive/tuan-1/md/`, đã đối chiếu với `references/`. Cách viết tắt và ký hiệu giống [promethee.md](promethee.md):
 > **[Sinh]**, **[W1]** = `bao cao week1`, **[KLC]** = kết luận chung (Sinh và Thịnh); **iDSS** = Sànchez-Marrè (2022).
 > ✅ khớp · ⚠️ sai/lệch · ➕ thiếu · ❓ chưa có nguồn trong bộ tài liệu · 💡 đề xuất/suy luận của Claude.
 
@@ -72,11 +72,8 @@ Lý do chọn thứ tự này ([KLC], tr. 1):
 💡 INDEX (mục 2.3) ghi nhận chưa có tài liệu nào trong bộ kết hợp uplift với MCDA. Đây là điểm đóng góp chính của đề tài và nên đưa vào phần "đóng góp".
 
 ### 4.3 Phương án là gì?
-⚠️ **Mâu thuẫn chưa giải quyết**, xem [promethee.md](promethee.md) mục 8 và câu hỏi Q1–Q2:
-- [KLC] (tr. 1–2) chọn dữ liệu X5. Phương án là 10–30 phân khúc. Lý do: X5 chỉ có 1 loại treatment; và nếu so sánh từng cặp ở mức khách thì có khoảng $4\times10^{10}$ cặp với 200 nghìn khách.
-- [Sinh] (tr. 8–9) và [W1] (tr. 6–7) chọn Starbucks làm chính. Phương án là (phân khúc × ưu đãi). X5 chỉ dùng để đối chiếu phần causal ML.
-
-Về thời gian: theo ngày sửa file thì [W1] (ngày 5/12, 11:17) được viết **sau** [KLC] (ngày 5/12, 10:20). Có thể [W1] là quyết định mới hơn, nhưng cần nhóm xác nhận.
+Tuần 4: phương án là **ưu đãi** trong từng phân khúc; PROMETHEE chạy riêng cho mỗi phân khúc. Chi tiết ở
+`notes/tuan-4/ke-hoach-tuan-4.md`. So sánh cũ giữa các ghi chú (dữ liệu X5/Starbucks) đã bỏ; bản cũ xem trong Git.
 
 ## 5. Kiến trúc phần mềm web (đề xuất của [KLC], tr. 3–4)
 
@@ -101,7 +98,6 @@ Về thời gian: theo ngày sửa file thì [W1] (ngày 5/12, 11:17) được v
 **Các API:** `POST /models/train`, `GET /models/{id}/evaluation`, `GET /segments`, `POST /promethee/run`, `POST /allocation`, `GET /export/{scenario_id}`.
 
 ⚠️ / ➕ **Chỗ chưa khớp giữa thiết kế kiến trúc và thiết kế giao diện của Sinh** (Sinh, tr. 11–12):
-- CSDL và API chỉ phục vụ X5 (bảng `customers` và `purchases` lấy từ X5). Nếu dữ liệu chính là Starbucks thì cần thêm bảng `offers` (portfolio) và `events` (transcript), và phương án phải mang khóa (segment, offer).
 - Bảng `scenarios` chưa có $s$ (Gaussian), $\alpha$ (PROMETHEE III), hướng Max/Min, loại hàm và trạng thái bật/tắt của từng tiêu chí.
 - Bảng `results` chưa có quan hệ P/I/R của PROMETHEE I, khoảng của PROMETHEE III, profile và tọa độ GAIA.
 - API chưa có endpoint cho GAIA, phân tích độ nhạy và so sánh kịch bản, trong khi Sinh thiết kế 6 màn hình cần các chức năng này.

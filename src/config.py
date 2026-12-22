@@ -1,7 +1,7 @@
 """Cấu hình chung cho toàn luồng (tuần 3: Dunnhumby + RFM).
 
 Mọi tham số của luồng chính đặt ở đây; script có thể ghi đè một số giá trị bằng tham số dòng lệnh.
-Lý do chọn từng giá trị: notes/tuan-3/gia-dinh-va-cau-hoi.md.
+Lý do chọn từng giá trị: archive/tuan-3/gia-dinh-va-cau-hoi.md.
 """
 
 SEED = 42

@@ -1,6 +1,6 @@
 # PROMETHEE: tổng hợp ghi chú nhóm
 
-> Tổng hợp ngày 11/12/2026 từ ghi chú tuần 1 trong `notes/raw/md/`, đã đối chiếu với `references/`.
+> Tổng hợp ngày 11/12/2026 từ ghi chú tuần 1 trong `archive/tuan-1/md/`, đã đối chiếu với `references/`.
 > Các file nguồn được viết tắt như sau:
 > - **[Sinh]** = `Report_Week1_Sinh` (tr. = trang PDF của ghi chú)
 > - **[W1]** = `bao cao week1` (không ghi tên tác giả)
@@ -198,20 +198,11 @@ Ví dụ vẫn đúng về tính toán; chỉ nên đổi tên tiêu chí hoặc
 
 ## 8. PROMETHEE trong đề tài: các thành phần
 
-*Nội dung là đề xuất của nhóm* (Sinh, tr. 8–11; KLC, tr. 1–2), chưa chốt.
+Tuần 4: phương án là **ưu đãi**, PROMETHEE chạy riêng trong từng phân khúc. Tiêu chí, trọng số và hàm ưu tiên: xem
+`notes/tuan-4/ke-hoach-tuan-4.md`. Các bảng đề xuất cũ (dữ liệu Starbucks/X5) đã bỏ; bản cũ xem trong Git.
 
-| Thành phần | [Sinh] (dữ liệu Starbucks) | [KLC] (dữ liệu X5) |
-|---|---|---|
-| Phương án | Cặp (phân khúc × ưu đãi), ví dụ 6 × 10 = 60, thêm "Không tặng" | 10–30 phân khúc khách (vì X5 chỉ có 1 loại treatment) |
-| Tiêu chí | C1 hiệu quả (GATE, max); C2 độ không chắc chắn (độ rộng KTC, min); C3 rủi ro (% CATE<0, min); C4 chi phí (reward × số khách, min); C5 độ khó (difficulty, min) | C1 uplift TB (max); C2 độ bất định (min); C3 % Sleeping Dogs (min); C4 giá trị khách (max); C5 chi phí (min); C6 lợi nhuận tăng thêm kỳ vọng (max) |
-| Hàm và ngưỡng mặc định | C1 Type 5, $q$ = SE trung bình của GATE, $p$ = SD của C1; C2–C4 V-shape với $p$ = SD; C5 Level $q=0$, $p=5$ | Tiêu chí liên tục dùng V-shape hoặc Type 5, $q$ và $p$ theo SD |
-| Trọng số | Slider, có các mẫu "Tăng trưởng / Tiết kiệm / Thận trọng" | Nhà quản lý nhập |
-
-⚠️ **Mâu thuẫn chính giữa hai ghi chú:** phương án là *(phân khúc × ưu đãi)* hay chỉ là *phân khúc*? Câu trả lời phụ thuộc vào việc chọn bộ dữ liệu nào làm chính. Xem Q1–Q2.
-
-💡 Các lưu ý khác về bộ tiêu chí (suy luận của Claude):
+💡 Các lưu ý về bộ tiêu chí (suy luận của Claude; C1–C6 là ký hiệu trong bộ tiêu chí cũ: [Sinh], tr. 9; [KLC], tr. 2):
 - **Lệch đơn vị:** C1 (GATE) là tác động *trung bình mỗi khách*, còn C4 chi phí là *tổng* (reward × số khách). Phân khúc đông khách sẽ bị phạt ở C4 mà không được bù ở C1. Nên đưa cả hai về cùng một cơ sở: cùng "mỗi khách" hoặc cùng "tổng phân khúc".
-- **Sleeping Dogs bị thổi phồng bởi nhiễu:** nếu đếm % khách có $\widehat{\text{CATE}}<0$ theo ước lượng điểm, nhiều khách có tác động thật bằng 0 vẫn bị tính là âm do sai số ước lượng. Nên cân nhắc chỉ đếm những khách có cận trên của KTC < 0.
 - **Đếm trùng:** [KLC] đã tự cảnh báo rằng C6 phụ thuộc C1 và C5 (tr. 2). Tương tự, C2 (độ rộng KTC) và ngưỡng $q$ của C1 (lấy theo SE) đều phản ánh độ bất định; mức trùng này nhẹ hơn nhưng nên nói rõ trong báo cáo.
 - **Rank reversal:** $\phi$ là đại lượng tương đối. Thêm hoặc bớt phương án (ví dụ thêm "Không tặng") có thể làm đổi thứ hạng giữa các phương án còn lại. Đây là tính chất đã được biết đến trong tài liệu về PROMETHEE nói chung, ❓ nhưng chương trong `references/` không đề cập.
 

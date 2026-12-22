@@ -31,7 +31,7 @@ TX_COLS_MAC_DINH = ["household_key", "BASKET_ID", "DAY", "PRODUCT_ID", "SALES_VA
 def _file(ten: str, thu_muc: Path) -> Path:
     p = thu_muc / ten
     if not p.exists():
-        raise FileNotFoundError(f"Không thấy {p}. Xem notes/tuan-3/task-tuan-3.md mục 2 để chép dữ liệu vào.")
+        raise FileNotFoundError(f"Không thấy {p}. Xem archive/tuan-3/task-tuan-3.md mục 2 để chép dữ liệu vào.")
     return p
 
 

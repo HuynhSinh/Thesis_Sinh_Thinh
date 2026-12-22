@@ -67,7 +67,7 @@ def main():
     L.append("# Kết quả RFM và phân bổ ưu đãi trên Dunnhumby (tuần 3)\n")
     L.append(f"> Sinh tự động bởi `python -m src.model_driven.bao_cao_rfm` ngày {dt.date.today():%d/%m/%Y}, "
              "từ các CSV tổng hợp trong `data/processed/`. Chỉ có số tổng hợp, không có dữ liệu từng hộ.\n"
-             "> Phương pháp: `notes/tuan-3/task-tuan-3.md` mục 3; nguồn RFM: Miglautsch (2000), "
+             "> Phương pháp: `archive/tuan-3/task-tuan-3.md` mục 3; nguồn RFM: Miglautsch (2000), "
              "*Thoughts on RFM scoring* (Thoughts on RFM scoring.md, tr. 68 \"Customer quintiles\", tr. 71 \"Weighting\").\n")
 
     # 1
@@ -211,7 +211,7 @@ Nhận xét:
   khoảng 2 lần; ngưỡng R gần giống. Số hộ mỗi hạng và p_redeem **rất gần**; ba mức ưu đãi và gói theo hạng **trùng** bản 84.51°.
 - Tỷ lệ khớp mệnh giá cao hơn (55% so với 47%); số lượt không khớp trùng đúng chẩn đoán của Thịnh.
 
-Câu hỏi còn mở (chi tiết trong `notes/tuan-3/bao-cao-chay-tu-dong.md`):
+Câu hỏi còn mở (chi tiết trong `archive/tuan-3/bao-cao-chay-tu-dong.md`):
 1. **k = 5 có 1 lần đảo thứ tự** phản hồi (mốc DAY 178: hạng 3 phản hồi 17,1% < hạng 2 17,7%, chênh 0,6 điểm %);
    bản 84.51° không đảo ở k = 5. Phương pháp giữ 5 hạng theo task; cần cô/nhóm xác nhận có chấp nhận được không.
 2. Qini của mô hình uplift âm (dữ liệu quan sát, gửi không ngẫu nhiên): cần Thịnh chọn cách đánh giá có hiệu chỉnh.

@@ -1,5 +1,7 @@
 # DSS phân bổ ưu đãi khách hàng
 
+> Code hiện là luồng tuần 3. Tuần 4 xem `notes/tuan-4/ke-hoach-tuan-4.md`.
+
 Khóa luận: "Xây dựng hệ thống hỗ trợ ra quyết định phân bổ ưu đãi khách hàng dựa trên học máy nhân quả và phương pháp
 vượt trội đa tiêu chí". Luồng: RFM → uplift (X-learner) → PROMETHEE I/II/III → quy hoạch tuyến tính, trên dữ liệu
 Dunnhumby "The Complete Journey". Chi tiết: `docs/luong_he_thong.md`, `CLAUDE.md`.
@@ -38,7 +40,7 @@ Bấm đúp `run_app.bat`, hoặc:
 
 Trình duyệt mở `http://localhost:8501`. Thanh bên trái chỉnh trọng số PROMETHEE, ngân sách B, ngưỡng uplift, trọng số
 RFM, mô hình uplift, hàm ưu tiên; 7 trang: Tổng quan, Phân khúc RFM, Mức ưu đãi, PROMETHEE, Phân bổ, Độ nhạy,
-Kiểm chứng RFM. Hướng dẫn chi tiết: `notes/tuan-3/bao-cao-giao-dien.md`.
+Kiểm chứng RFM. Hướng dẫn chi tiết: `archive/tuan-3/bao-cao-giao-dien.md`.
 
 ## 4. Kiểm tra
 

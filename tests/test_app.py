@@ -171,7 +171,7 @@ def test_B_bang_0_khong_chon_ho_nao(du_lieu):
 @pytest.mark.parametrize("nguong", [0.0, 0.5])
 def test_B_rat_lon_chon_moi_ho_du_dieu_kien_co_phi_duong(du_lieu, nguong):
     """B rất lớn: LP chọn ĐÚNG các hộ có uplift > ngưỡng và φ > 0 (x = 1); hộ φ ≤ 0 không bao giờ được chọn
-    (hàm mục tiêu max Σφx, xem notes/tuan-3/bao-cao-giao-dien.md, quyết định về test này)."""
+    (hàm mục tiêu max Σφx, xem archive/tuan-3/bao-cao-giao-dien.md, quyết định về test này)."""
     from app import common as cm
     at = chay("trang/5_phan_bo.py")
     at.number_input(key="nguong").set_value(nguong).run()

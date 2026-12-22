@@ -7,5 +7,5 @@ Chuyển ra đây ngày 18/12/2026 (nhánh `tuan-3-dunnhumby`) vì cô không ch
   Code này import `src.*` theo đường dẫn cũ nên **không chạy trực tiếp** từ đây; muốn chạy lại thì checkout `8aa9d31`.
 - `processed/` : các CSV kết quả X5 đã commit ở tuần 2 (theo phân khúc, không có client_id).
 - `figures/qini.png` : đường Qini X5.
-- Dữ liệu X5 gốc vẫn nằm trong `data/raw/` (không commit, không xóa). Các file X5 trung gian chỉ có ở máy
-  (`data/processed/features.parquet`, `predictions.csv`, `client_segments.csv`) cũng được giữ nguyên.
+- Dữ liệu X5 gốc trong `data/raw/` và các file X5 trung gian chỉ có ở máy (`data/processed/features.parquet`,
+  `predictions.csv`, `client_segments.csv`) đã xóa ngày 22/12/2026 khi dọn repo. Bản gốc còn trên Drive của nhóm (`dataset/X5`).
