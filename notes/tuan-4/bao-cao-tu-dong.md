@@ -15,7 +15,7 @@ Agent chạy theo `task-tu-dong.md`, đêm 22 rạng sáng 23/12/2026. File này
 | 2. Ưu đãi | xong | `53ab11a` | 28 ưu đãi, đúng 7 ô vượt trần, eligible_v2 cho 25/24/23/22/21/17 ưu đãi. 8 test mới |
 | 3. Ba tiêu chí | xong | `9b72947` | beta.csv 54 dòng, evaluation_table.csv 168 dòng, không ô trống, lệch 0 so với file tham khảo. 18 test mới |
 | 4. Xếp hạng | xong | `834b58e` | Hạng, φ, khoảng PROMETHEE III lệch 0 so với file tham khảo. 36 test mới |
-| 5. Chia ngân sách | chưa làm | | |
+| 5. Chia ngân sách | xong | `425fd67` | LP 3 mức ngân sách khớp mục 9. `python -m src.run_tuan4` chạy được. Toàn bộ test đạt. 49 test mới |
 | 6. Độ nhạy | chưa làm | | |
 | 7. Báo cáo kết quả | chưa làm | | |
 | 8. Trang giao diện | chưa làm | | |

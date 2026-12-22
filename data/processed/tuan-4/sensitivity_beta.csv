@@ -1,0 +1,26 @@
+﻿chi_so,segment,offer_id,gia_tri,so_lan_lay_mau
+sai_so_tuong_doi_g1,Champions,C04,0.10137740450255645,200
+sai_so_tuong_doi_g1,Loyal,C04,0.10939768485734232,200
+sai_so_tuong_doi_g1,Recent,C04,0.09152558794417961,200
+sai_so_tuong_doi_g1,Needs Attention,C04,0.12283656259516401,200
+sai_so_tuong_doi_g1,At Risk,C04,0.12293892295179878,200
+sai_so_tuong_doi_g1,Inactive,P1,0.045125379423916104,200
+so_lan_duoc_cap_tien_dau,Champions,,41.0,200
+so_lan_duoc_cap_tien_dau,Loyal,,30.0,200
+so_lan_duoc_cap_tien_dau,Recent,,40.0,200
+so_lan_duoc_cap_tien_dau,Needs Attention,,25.0,200
+so_lan_duoc_cap_tien_dau,At Risk,,63.0,200
+so_lan_duoc_cap_tien_dau,Inactive,,1.0,200
+so_lan_hang_1,Champions,C04,198.0,200
+so_lan_hang_1,Champions,C08,2.0,200
+so_lan_hang_1,Loyal,C04,200.0,200
+so_lan_hang_1,Recent,C04,200.0,200
+so_lan_hang_1,Needs Attention,C04,200.0,200
+so_lan_hang_1,At Risk,C04,179.0,200
+so_lan_hang_1,At Risk,C06,16.0,200
+so_lan_hang_1,At Risk,P1,5.0,200
+so_lan_hang_1,Inactive,P1,182.0,200
+so_lan_hang_1,Inactive,C03,8.0,200
+so_lan_hang_1,Inactive,C07,5.0,200
+so_lan_hang_1,Inactive,C06,4.0,200
+so_lan_hang_1,Inactive,C02,1.0,200

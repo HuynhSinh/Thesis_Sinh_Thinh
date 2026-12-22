@@ -1,4 +1,4 @@
-"""Chạy lại toàn bộ luồng tuần 4 từ dữ liệu gốc Dunnhumby đến bảng chia ngân sách, theo thứ tự.
+"""Chạy lại toàn bộ luồng tuần 4 từ dữ liệu gốc Dunnhumby đến bảng chia ngân sách và độ nhạy, theo thứ tự.
 
 Chạy từ gốc repo:  python -m src.run_tuan4            (khoảng 1 phút)
                    python -m src.run_tuan4 --tu 4     (bắt đầu từ bước 4, khi đã có kết quả các bước trước)
@@ -20,6 +20,7 @@ BUOC = [
     ("src.model_driven.evaluation", "Ba tiêu chí cho từng cặp phân khúc x ưu đãi"),
     ("src.model_driven.rank_by_segment", "PROMETHEE I, II, III trong từng phân khúc"),
     ("src.model_driven.allocate_lp", "Quy hoạch tuyến tính chia ngân sách"),
+    ("src.model_driven.sensitivity_segment", "Độ nhạy của ưu đãi hạng 1"),
 ]
 
 

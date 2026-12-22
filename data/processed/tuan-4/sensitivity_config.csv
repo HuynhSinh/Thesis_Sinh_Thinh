@@ -1,0 +1,43 @@
+﻿cau_hinh,segment,offer_id,phi,so_hang_1,doi_so_voi_mac_dinh
+mặc định,Champions,C04,0.13639542971776888,1,False
+mặc định,Loyal,C04,0.17989750963880552,1,False
+mặc định,Recent,C04,0.20792031724011506,1,False
+mặc định,Needs Attention,C04,0.2323034577844092,1,False
+mặc định,At Risk,C04,0.14572467518705098,1,False
+mặc định,Inactive,P1,0.16149900448587293,1,False
+bật F,Champions,C04,0.16974722135841006,1,False
+bật F,Loyal,C04,0.19545460841161277,1,False
+bật F,Recent,C04,0.22348456477706902,1,False
+bật F,Needs Attention,C04,0.2492635538300684,1,False
+bật F,At Risk,C04,0.1602073048308778,1,False
+bật F,Inactive,P1,0.16149900448587293,1,False
+tắt P,Champions,C04,0.13782582507489038,1,False
+tắt P,Loyal,C04,0.18782012141391144,1,False
+tắt P,Recent,C04,0.2137060963875818,1,False
+tắt P,Needs Attention,C04,0.24225487462966466,1,False
+tắt P,At Risk,C04,0.16127698959436582,1,False
+tắt P,Inactive,C10,0.11855599001683975,1,True
+trần theo cột gốc,Champions,C04,0.13639542971776888,1,False
+trần theo cột gốc,Loyal,C04,0.17989750963880552,1,False
+trần theo cột gốc,Recent,C04,0.20792031724011506,1,False
+trần theo cột gốc,Needs Attention,C04,0.2323034577844092,1,False
+trần theo cột gốc,At Risk,C04,0.14572467518705098,1,False
+trần theo cột gốc,Inactive,C10,0.15390025235567265,1,True
+"trần theo cột gốc, bật F",Champions,C04,0.16974722135841006,1,False
+"trần theo cột gốc, bật F",Loyal,C04,0.19545460841161277,1,False
+"trần theo cột gốc, bật F",Recent,C04,0.22348456477706902,1,False
+"trần theo cột gốc, bật F",Needs Attention,C04,0.25960875532202576,1,False
+"trần theo cột gốc, bật F",At Risk,C04,0.2207465304336638,1,False
+"trần theo cột gốc, bật F",Inactive,P3,0.09758565770988145,1,True
+sản phẩm bán ở ít nhất 70% số tuần,Champions,C04,0.11132174538891579,1,False
+sản phẩm bán ở ít nhất 70% số tuần,Loyal,C04,0.15677814049744732,1,False
+sản phẩm bán ở ít nhất 70% số tuần,Recent,C04,0.17979650983498202,1,False
+sản phẩm bán ở ít nhất 70% số tuần,Needs Attention,C04,0.21980313984673444,1,False
+sản phẩm bán ở ít nhất 70% số tuần,At Risk,C04,0.1415385028440687,1,False
+sản phẩm bán ở ít nhất 70% số tuần,Inactive,P1,0.13847260847721832,1,False
+sản phẩm bán ở ít nhất 50% số tuần,Champions,C04,0.09828517740093516,1,False
+sản phẩm bán ở ít nhất 50% số tuần,Loyal,C04,0.14546065226486388,1,False
+sản phẩm bán ở ít nhất 50% số tuần,Recent,C04,0.16741885459564065,1,False
+sản phẩm bán ở ít nhất 50% số tuần,Needs Attention,C04,0.2202792611873471,1,False
+sản phẩm bán ở ít nhất 50% số tuần,At Risk,C04,0.13259877438606313,1,False
+sản phẩm bán ở ít nhất 50% số tuần,Inactive,P1,0.1386322090051732,1,False

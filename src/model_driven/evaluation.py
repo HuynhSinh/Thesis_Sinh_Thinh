@@ -156,16 +156,20 @@ def bang_co_so(tx: pd.DataFrame, h: pd.DataFrame, e: pd.DataFrame) -> tuple[pd.D
 
 
 def them_g1(E0: pd.DataFrame, ty_trong: dict, beta: pd.DataFrame) -> pd.DataFrame:
-    """Thêm cột g1_effect."""
-    B = beta.pivot(index="segment", columns="nhom", values="beta")
-    g1 = []
-    for r in E0.itertuples(index=False):
-        if r.loai == "C":                      # sh_c = cost_pct / x: tỷ trọng nhóm c trong giỏ có nhóm c
-            g1.append(r.g2_cost / r.x * np.expm1(B.loc[r.segment, r.nhom] * r.x))
-        else:                                  # D, P, F: cộng 9 nhóm; nhóm "Khac" coi như 0
-            g1.append(float((ty_trong[r.min_basket].loc[r.segment, C.T4_NHOM_9]
-                             * np.expm1(B.loc[r.segment, C.T4_NHOM_9] * r.x)).sum(skipna=False)))
-    return E0.assign(g1_effect=np.asarray(g1, dtype=float))
+    """Thêm cột g1_effect. beta trống thì g1 trống (không coi là 0)."""
+    x = E0["x"].to_numpy(dtype=float)
+    B = beta.pivot(index="segment", columns="nhom", values="beta").reindex(columns=C.T4_NHOM_9).loc[E0["segment"]].to_numpy()
+    tang = np.expm1(B * x[:, None])            # mỗi dòng một ưu đãi, mỗi cột một nhóm hàng
+    # D, P, F: cộng 9 nhóm theo tỷ trọng chi tiêu; nhóm "Khac" coi như 0
+    w = np.zeros_like(tang)
+    for m, tt in ty_trong.items():
+        dong = (E0["min_basket"] == m).to_numpy()
+        w[dong] = tt.loc[E0.loc[dong, "segment"], C.T4_NHOM_9].to_numpy()
+    ca_don = (w * tang).sum(axis=1)
+    # C: sh_c = cost_pct / x là tỷ trọng nhóm c trong giỏ có nhóm c
+    cot = pd.Index(C.T4_NHOM_9).get_indexer(E0["nhom"])
+    mot_nhom = E0["g2_cost"].to_numpy(dtype=float) / x * tang[np.arange(len(E0)), cot]
+    return E0.assign(g1_effect=np.where(E0["loai"] == "C", mot_nhom, ca_don))
 
 
 # ---------------------------------------------------------------------------- chỗ thay số của Thịnh
