@@ -39,7 +39,7 @@ Thư mục ảnh trang nằm trong `references/pdf/`, nên Git bỏ qua giống 
 | **iDSS** | `2022_iDSS.pdf` | M. Sànchez-Marrè, *Intelligent Decision Support Systems*, Springer, 2022 | Sách, 826 tr. PDF | **Khung lý thuyết DSS**: phân loại model-driven / data-driven, kiến trúc IDSS, quy trình phát triển, case study khách hàng |
 | **ADM** | `Algorithms for Decision Making.pdf` | M. J. Kochenderfer, T. A. Wheeler, K. H. Wray, MIT Press, 2022 | Sách, 690 tr. PDF | **Tham khảo phụ**: utility, ra quyết định đơn, bandit (exploration/exploitation). Không có MCDA hay causal ML |
 | **Miglautsch** | `Thoughts on RFM scoring.pdf` | J. R. Miglautsch, *Thoughts on RFM scoring*, *Journal of Database Marketing* 8(1), 67–72, 2000 | Bài báo, 6 tr. (tr. 67–72) | **Chấm điểm RFM**: customer quintiles (tr. 68), weighting (tr. 71) |
-| **Hartmann** | `The Research Behind Our New RFM Feature.pdf` | Hartmann, *The Research Behind Our New RFM Feature*, Klaviyo Engineering, 2023 | Bài viết kỹ thuật, **không phải paper** | ⭐ **Nguồn cho 6 phân khúc RFM** (tuần 4). Bảng 27 tổ hợp là ảnh ở trang PDF 7; bản chữ ở mục 5.1 của `notes/tuan-4/ke-hoach-tuan-4.md`. ⚠️ Chưa có bản markdown (máy chưa có `pymupdf4llm`) |
+| **Hartmann** | `The Research Behind Our New RFM Feature.pdf` | Nick Hartmann, *The Research Behind Our New RFM Feature*, Klaviyo Engineering, 06/11/2023 | Bài viết kỹ thuật, **không phải paper** | ⭐ **Nguồn cho 6 phân khúc RFM** (tuần 4). Bảng 27 tổ hợp là ảnh ở trang PDF 7; bản chữ ở mục 5.1 của `notes/tuan-4/ke-hoach-tuan-4.md`. ⚠️ Chưa có bản markdown (máy chưa có `pymupdf4llm`) |
 
 ---
 

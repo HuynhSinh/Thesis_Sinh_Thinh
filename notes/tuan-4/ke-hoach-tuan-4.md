@@ -1,7 +1,7 @@
 # Kế hoạch tuần 4: PROMETHEE II xếp hạng ưu đãi cho từng phân khúc
 
-Nhóm: Sinh (model-driven), Thịnh (data-driven) · Viết ngày 22/12/2026
-Người thực hiện: agent trong VS Code, Sinh duyệt từng bước.
+Nhóm: Sinh (model-driven), Thịnh (data-driven) · Viết ngày 22/12/2026, cập nhật tối cùng ngày sau khi chạy thử trên dữ liệu gốc
+Người thực hiện: agent. Đêm 22/12 agent tự chạy theo `task-tu-dong.md`. Code tham khảo đã chạy được: `tham_khao_tuan_4.py`.
 
 ## 0. Quy tắc cho agent
 
@@ -12,7 +12,7 @@ Người thực hiện: agent trong VS Code, Sinh duyệt từng bước.
    - `PAPER`: có bài báo, sách, hoặc tài liệu cô giao đỡ trực tiếp.
    - `DATA`: tính ra từ Dunnhumby.
    - `TAM`: chưa có căn cứ đủ mạnh, phải hiện rõ trên giao diện và trong báo cáo.
-5. Không tự nghĩ thêm công thức, ngưỡng hay trọng số. Thiếu thì ghi `TAM` và hỏi Sinh.
+5. Không tự nghĩ thêm công thức, ngưỡng hay trọng số. Thiếu thì ghi `TAM` và hỏi Sinh. Khi chạy tự động thì ghi vào báo cáo thay cho hỏi.
 6. Không ghi "tối ưu", "chứng minh" hay "nhân quả" cho các kết quả còn nhãn `TAM`.
 
 ## 1. Mục tiêu
@@ -43,6 +43,8 @@ Tuần này ưu tiên phần model-driven. Bộ ưu đãi của Thịnh dùng t�
 | Trọng số khi dùng | Người dùng chỉnh trên giao diện | PAPER | Brans & Mareschal (2005) |
 | Chia ngân sách | Quy hoạch tuyến tính, mỗi hộ tối đa 1 ưu đãi | PAPER | Albert & Goldenberg (2021) mô hình hóa dạng multiple-choice knapsack |
 | Mức ngân sách | 25%, 50%, 75% tổng chi phí | TAM | Chưa có căn cứ, chỉ là kịch bản |
+| Ước lượng β | Poisson có hiệu ứng cố định, dạng có điều kiện | PAPER | Hausman, Hall & Griliches (1984) |
+| Mốc kỹ thuật | Cửa sổ 112 ngày, sản phẩm bán ở ≥ 85% số tuần, x ≤ 0,45, mỗi hộ dùng ưu đãi 1 lần | TAM | 112 ngày lấy theo điều kiện trong file của Thịnh, còn lại nhóm tự chọn |
 
 Bỏ hai tiêu chí f4 (tương quan với đối thủ) và f5 (nhân lực) của Rajković vì Dunnhumby không có dữ liệu.
 
@@ -61,7 +63,7 @@ offer_eligibility.csv ────────┤
                                                       │
                                             ranking_by_segment.csv
                                                       │
-                                         allocate_lp ─► allocation.csv
+                                         allocate_lp ─► allocation_by_segment.csv
 ```
 
 | Module đề xuất | Việc |
@@ -133,16 +135,31 @@ x_it = tổng tiền giảm thẻ / tổng tiền theo giá gốc của sản ph
 ```
 
 - Giá gốc = tiền bán cộng lại phần giảm thẻ và giảm khớp coupon. Đọc dữ liệu qua `src/dunnhumby.py`, vì loader này đã đổi `RETAIL_DISC` và `COUPON_MATCH_DISC` sang số dương. Kiểm tra lại dấu trước khi cộng.
-- Chỉ dùng sản phẩm bán ở ít nhất 85% số tuần, và x ≤ 0,45.
+- Chỉ dùng sản phẩm bán ở ít nhất 85% số tuần, và x ≤ 0,45. Tuần nào sản phẩm không bán cho ai thì bỏ, tuần có bán nhưng không hộ nào của s mua thì n_it = 0.
+- Cách giải: dạng có điều kiện theo tổng số lượt mua của từng sản phẩm, giải bằng Newton. Sai số chuẩn gom cụm theo sản phẩm.
+
+**Nhóm hàng.** Thịnh chưa gửi bảng ghép sản phẩm vào 8 nhóm. Cách ghép dưới đây ra tỷ trọng lệch không quá 0,002 so với tỷ trọng suy ra từ file của Thịnh (giỏ từ 20 USD, cả 711 ngày), nên tạm coi là cùng một cách chia. Chờ Thịnh xác nhận.
+
+| Nhóm | Lấy từ `product.csv` |
+|---|---|
+| Produce | `DEPARTMENT` = PRODUCE |
+| Meat & Seafood | MEAT, MEAT-PCKGD, SEAFOOD, SEAFOOD-PCKGD |
+| Deli & Bakery | DELI, SALAD BAR, PASTRY, CHEF SHOPPE |
+| Drug GM & Beauty | DRUG GM, NUTRITION, COSMETICS |
+| Frozen, Beverages, Dairy & Eggs, Snacks & Sweets | GROCERY và FROZEN GROCERY, tách theo từ khóa trong `COMMODITY_DESC` (hàm `nhom_hang` trong `tham_khao_tuan_4.py`) |
+| Other grocery | Phần còn lại của GROCERY. Nhóm thứ 9, chỉ dùng cho ưu đãi cả đơn (D, P, F) |
+| Khác | Xăng, hoa, rượu mạnh, phí. Chiếm 9,3% chi tiêu, không ước lượng, coi hiệu quả bằng 0 (`TAM`) |
 
 Bước 2, tính g1:
 
 | Loại | g1 |
 |---|---|
 | C, giảm x cho nhóm c | `sh_c · (exp(β_sc · x) − 1)`, với `sh_c = cost_pct_of_basket / x` |
-| D, giảm x cả đơn | `Σ_c w_sc · (exp(β_sc · x) − 1)`, với `w_sc` là tỷ trọng chi tiêu của s cho nhóm c |
+| D, giảm x cả đơn | `Σ_c w_sc · (exp(β_sc · x) − 1)`, cộng trên 9 nhóm, với `w_sc` là tỷ trọng chi tiêu của s cho nhóm c |
 | P, nhân m lần điểm | Như D, với `x = (m − 1) · 1%` |
 | F | Như D, với `x = cost_pct_of_basket` |
+
+`w_sc` tính trên các giỏ đạt đơn tối thiểu của chính ưu đãi đó, cả 711 ngày. P không có đơn tối thiểu nên dùng mọi giỏ.
 
 **g2, chi phí (min):** `cost_pct_of_basket` của Thịnh.
 
@@ -172,6 +189,8 @@ q_j = min |d_j|,  p_j = max |d_j|    (tính trong chính phân khúc đó)
 
 Nếu p_j = q_j thì `promethee.py` sẽ báo lỗi vì hàm linear đòi q < p. Khi đó bỏ qua tiêu chí ấy (P_j = 0) và cảnh báo tiêu chí không phân biệt được.
 
+Nếu có hai phương án bằng nhau ở một tiêu chí (ví dụ C01 và C02 có cùng `g3`) thì q_j = 0 và hàm linear thành V-shape. Vẫn hợp lệ.
+
 Gọi hàm có sẵn `chay_promethee(X, huong, w, ham, alpha, kieu_sigma)` trong `src/model_driven/promethee.py`, không viết lại công thức.
 
 - **PROMETHEE II:** xếp hạng đầy đủ theo φ. Hạng 1 là ưu đãi đề xuất.
@@ -182,20 +201,21 @@ Gọi hàm có sẵn `chay_promethee(X, huong, w, ham, alpha, kieu_sigma)` trong
 
 ### 5.4 Chia ngân sách
 
-Biến `y_so ≥ 0` là số hộ thuộc s nhận ưu đãi o. Chỉ xét K ưu đãi đứng đầu của mỗi phân khúc, mặc định K = 1.
+Mỗi phân khúc chỉ gửi ưu đãi hạng 1 của nó (K = 1). Biến `y_s ≥ 0` là số hộ thuộc s được gửi.
 
 ```
-max   Σ e_so · y_so
-s.t.  Σ c_so · y_so ≤ B
-      Σ_o y_so ≤ N_s
-      0 ≤ y_so ≤ N_s · g3_so
+max   Σ_s e_s · y_s
+s.t.  Σ_s c_s · y_s ≤ B
+      0 ≤ y_s ≤ N_s · g3_s
 
-e_so = g1_so · giỏ trung bình của s
-c_so = g2_o  · giỏ trung bình của s
+e_s = g1_s · giỏ_s
+c_s = g2_s · giỏ_s
 ```
 
+- `giỏ_s` là giá trị trung bình các giỏ của s trong 112 ngày cuối, chỉ tính giỏ dùng được ưu đãi: đạt đơn tối thiểu và, với loại C, có nhóm hàng đó. Tính cho mỗi hộ dùng 1 lần (`TAM`).
 - B = 25%, 50%, 75% của chi phí khi gửi cho mọi hộ dùng được.
-- Nếu K > 1, chỉ xét ưu đãi có φ > 0 (`TAM`).
+- Tuần này không làm K > 1, vì cần thêm ràng buộc để không hộ nào nhận 2 ưu đãi.
+- Với K = 1 và một ràng buộc ngân sách, bài toán này tương đương xếp các phân khúc theo tỷ số e/c = g1/g2 rồi cấp tiền từ trên xuống. Xem điểm 3 ở mục 9.
 - Hàm mục tiêu **không dùng tổng φ** vì φ khác thang giữa các phân khúc. Đây là điểm khác PROMETHEE V, cần giải thích trong báo cáo.
 - Làm tròn xuống số hộ. Trong mỗi phân khúc, chọn hộ theo uplift tuần 3 từ cao xuống, gắn `TAM` vì Qini đang âm.
 
@@ -210,7 +230,7 @@ c_so = g2_o  · giỏ trung bình của s
 | S3 | `eligibility.py` | Đọc đủ 28 ưu đãi, báo đúng 7 ô vượt trần, có `eligible_v2` |
 | S4 | `evaluation.py` | Đủ 168 dòng (6 × 28), không ô trống, mỗi giá trị có nhãn căn cứ |
 | S5 | `rank_by_segment.py` | Ra bảng hạng cho 6 phân khúc, có φ+, φ−, φ và nhóm ngang nhau |
-| S6 | Kiểm tra độ nhạy | Quét trọng số bước 0,1; bật/tắt F và P; đổi trần. Ghi ưu đãi hạng 1 đổi khi nào |
+| S6 | Kiểm tra độ nhạy | Quét trọng số bước 0,1; bật/tắt F và P; đổi trần; đổi mốc 85% số tuần; lấy mẫu β 200 lần theo sai số chuẩn (cách của Krinsky & Robb, 1986). Ghi ưu đãi hạng 1 đổi khi nào |
 | S7 | `allocate_lp.py` | Chạy 3 mức ngân sách, không vượt B, không hộ nào nhận 2 ưu đãi |
 | S8 | Thêm **một** trang giao diện | Mục 7 |
 | S9 | Báo cáo tuần 4 | Có bảng căn cứ mục 2 và phần giới hạn mục 5.2 |
@@ -221,7 +241,7 @@ Thứ tự bắt buộc: S1 → S5. Nếu thiếu thời gian, bỏ S8 trước,
 
 | # | Việc |
 |---|---|
-| T1 | Trả lời 4 câu hỏi ở mục 10 |
+| T1 | Trả lời 5 câu hỏi ở mục 10 |
 | T2 | Gửi file hộ → phân khúc nếu đã có |
 | T3 | Thay `g1` bằng ước lượng có tách trưng bày và tờ rơi (`causal_data.csv`) |
 | T4 | Uplift theo nhóm hàng cho tiêu chí thứ 4 |
@@ -248,25 +268,29 @@ Thứ tự bắt buộc: S1 → S5. Nếu thiếu thời gian, bỏ S8 trước,
 6. Tổng chi phí của bài toán tuyến tính không vượt B, tăng B thì hiệu quả không giảm.
 7. Đổi `offers.csv` sang bộ khác vẫn chạy, không sửa code.
 
-## 9. Số chạy thử để đối chiếu
+## 9. Số đối chiếu trên dữ liệu gốc
 
-Chạy trên **bản Dunnhumby công khai một năm** (2.469 hộ), nên số trên bản gốc sẽ khác. Chỉ dùng để phát hiện lỗi lớn, **không đưa vào báo cáo**.
+`tham_khao_tuan_4.py` chạy trên dữ liệu gốc tối 22/12/2026. Code trong `src/` phải ra đúng các số này. Báo cáo lấy số từ code trong `src/`.
 
-Thiết lập: trọng số mặc định, `eligible_v2`, tắt F.
+Thiết lập: trọng số mặc định, `eligible_v2`, tắt F. Mốc cắt: R 8,15 và 50,89 ngày; F 49 và 115 lần; M 1.274,55 và 3.270,24 USD.
 
-| Phân khúc | Số hộ | Số ưu đãi | Hạng 1 | Hạng 2 | Hạng 3 |
-|---|---|---|---|---|---|
-| Champions | 765 | 25 | D6, giảm 15% cả đơn (+0,066) | C04 (+0,049) | P1 (+0,047) |
-| Loyal | 460 | 24 | C04, giảm 20% thịt và hải sản (+0,065) | D5 (+0,061) | P1 (+0,059) |
-| Recent | 457 | 23 | C04, giảm 20% thịt và hải sản (+0,097) | P3 (+0,077) | D4 (+0,075) |
-| Needs Attention | 86 | 22 | C10, giảm 20% đồ uống (+0,095) | P3 (+0,091) | P1 (+0,089) |
-| At Risk | 404 | 21 | C10, giảm 20% đồ uống (+0,118) | P1 (+0,098) | P2 (+0,088) |
-| Inactive | 297 | 17 | P1, 2 lần điểm (+0,167) | C10 (+0,104) | P2 (+0,079) |
+| Phân khúc | Số hộ | % doanh thu | Số ưu đãi | Hạng 1 | Hạng 2 | Hạng 3 |
+|---|---|---|---|---|---|---|
+| Champions | 824 | 64,3 | 25 | C04 (+0,136) | C08 (+0,065) | D6 (+0,055) |
+| Loyal | 480 | 15,2 | 24 | C04 (+0,180) | C08 (+0,067) | P1 (+0,057) |
+| Recent | 456 | 11,2 | 23 | C04 (+0,208) | P3 (+0,062) | P1 (+0,059) |
+| Needs Attention | 92 | 2,6 | 22 | C04 (+0,232) | P1 (+0,076) | C03 (+0,066) |
+| At Risk | 385 | 4,7 | 21 | C04 (+0,146) | P1 (+0,130) | P2 (+0,086) |
+| Inactive | 263 | 2,0 | 17 | P1 (+0,162) | C10 (+0,085) | P2 (+0,073) |
 
-**Ba điều cần để ý:**
-- Khoảng cách giữa các hạng đầu rất nhỏ, nên PROMETHEE III có thể báo ngang nhau. Đừng nói "ưu đãi tốt nhất" quá chắc.
-- Bật F trở lại thì hạng 1 của Champions đổi từ D6 sang C04.
-- P1 hay thắng khi trọng số chi phí hoặc độ phù hợp cao, vì nó gần rẻ nhất và không đòi đơn tối thiểu. Hiệu quả của nó lại là số `TAM`, nên kết quả của Inactive là yếu nhất.
+C03 và C04 giảm 10% và 20% thịt, hải sản. C08 giảm 20% Drug GM & Beauty. C10 giảm 20% đồ uống. D6 giảm 15% cả đơn. P1, P2, P3 nhân 2, 3, 5 lần điểm.
+
+**Bốn điều phải nói rõ trong báo cáo:**
+
+1. **5 trong 6 phân khúc ra cùng một ưu đãi, C04.** Lý do: β của thịt và hải sản cao nhất ở cả 6 phân khúc (3,3 đến 3,5), nhóm này chiếm khoảng 21% giỏ, còn chi phí thì giống nhau ở mọi phân khúc. β này có thể bị đẩy lên vì thịt hay được trưng bày và đăng tờ rơi. T3 sẽ kiểm tra.
+2. **Hạng 1 phụ thuộc trọng số.** Trong 66 bộ trọng số, P1 đứng đầu 27 đến 34 bộ tùy phân khúc, C04 chỉ 8 đến 25 bộ ở năm phân khúc đầu. Với trọng số mặc định thì hạng 1 khá vững trước sai số của β: C04 giữ hạng 1 ở 198 đến 200 trong 200 lần lấy mẫu với bốn phân khúc đầu, 179 lần với At Risk; P1 giữ 182 lần với Inactive.
+3. **Thứ tự phân khúc trong quy hoạch tuyến tính chưa đáng tin.** Tỷ số g1/g2 là 5,03 (Champions), 5,02 (At Risk), 4,99 (Recent), 4,87 (Loyal), 4,72 (Needs Attention), 2,25 (Inactive). Năm nhóm đầu chênh nhau ít hơn sai số của g1 (khoảng 9 đến 13%), nên lấy mẫu lại thì nhóm được cấp tiền trước đổi liên tục. Không viết "Loyal không cần ưu đãi" chỉ vì mô hình cấp cho nhóm này 0 hộ.
+4. **Kết quả của Inactive yếu nhất**, vì hiệu quả của P1 là số `TAM`.
 
 ## 10. Câu hỏi đang chờ
 
@@ -275,10 +299,12 @@ Thiết lập: trọng số mặc định, `eligible_v2`, tắt F.
 2. Trần 15/12/10/8/5/3%, đơn tối thiểu 20 USD, phí giao 5 USD và giá trị điểm lấy từ đâu?
 3. Có file hộ → phân khúc chưa?
 4. Khi nào có hiệu quả theo từng ưu đãi?
+5. Cách ghép 8 nhóm hàng ở mục 5.2 có đúng với cách Thịnh chia không?
 
 **Cô**
 1. Ưu đãi không có trong dữ liệu (điểm, giao hàng) có được giữ nếu ghi rõ là giả định không?
 2. Dùng ngưỡng theo Podvezko trước, hỏi chuyên gia sau, có ổn không?
+3. Nếu nhiều phân khúc cùng ra một ưu đãi thì có chấp nhận được không?
 
 **Sinh**
 1. Chuyên gia sẽ là ai?
@@ -306,3 +332,5 @@ Cột "Đã đọc" ghi mức mà Claude đã đọc khi viết kế hoạch. **
 | Zhang & Breugelmans (2012). *Journal of Marketing Research* 49(1), 50–65 | Điểm thưởng so với giảm giá | Bài giới thiệu của trường |
 | Wei & Xiao (2013). Are points like money? *Marketing Letters* | Quy đổi điểm và giảm giá | Tóm tắt nội dung |
 | Lewis, Singh & Fay (2006). *Marketing Science* 25(1), 51–64 | Miễn phí giao hàng | Tóm tắt |
+| Hausman, Hall & Griliches (1984). *Econometrica* 52(4), 909–938 | Poisson có hiệu ứng cố định cho β | Tóm tắt |
+| Krinsky & Robb (1986). *Review of Economics and Statistics* 68(4), 715–719 | Lấy mẫu theo sai số của tham số | Tóm tắt |

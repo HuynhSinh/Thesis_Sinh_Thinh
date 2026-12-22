@@ -1,0 +1,22 @@
+# Báo cáo chạy tự động tuần 4
+
+Agent chạy theo `task-tu-dong.md`, đêm 22 rạng sáng 23/12/2026. File này vừa là nhật ký vừa là báo cáo.
+
+## 1. Tóm tắt
+
+Đang chạy. Xem bảng trạng thái.
+
+## 2. Bảng trạng thái
+
+| Bước | Trạng thái | Commit | Ghi chú |
+|---|---|---|---|
+| 0. Chuẩn bị | đang làm | | |
+| 1. Phân khúc | chưa làm | | |
+| 2. Ưu đãi | chưa làm | | |
+| 3. Ba tiêu chí | chưa làm | | |
+| 4. Xếp hạng | chưa làm | | |
+| 5. Chia ngân sách | chưa làm | | |
+| 6. Độ nhạy | chưa làm | | |
+| 7. Báo cáo kết quả | chưa làm | | |
+| 8. Trang giao diện | chưa làm | | |
+| 9. Kết thúc | chưa làm | | |

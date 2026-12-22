@@ -33,7 +33,7 @@ build/
 references/md/*.md
 !references/md/*.toc.md
 
-# Dữ liệu X5 gốc (lớn) — không commit, xem data/raw/README.md để tải
+# Dữ liệu gốc (lớn) — không commit, xem data/raw/README.md để tải
 data/raw/*
 !data/raw/.gitkeep
 !data/raw/README.md
