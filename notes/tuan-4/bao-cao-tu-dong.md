@@ -16,7 +16,7 @@ Agent chạy theo `task-tu-dong.md`, đêm 22 rạng sáng 23/12/2026. File này
 | 3. Ba tiêu chí | xong | `9b72947` | beta.csv 54 dòng, evaluation_table.csv 168 dòng, không ô trống, lệch 0 so với file tham khảo. 18 test mới |
 | 4. Xếp hạng | xong | `834b58e` | Hạng, φ, khoảng PROMETHEE III lệch 0 so với file tham khảo. 36 test mới |
 | 5. Chia ngân sách | xong | `425fd67` | LP 3 mức ngân sách khớp mục 9. `python -m src.run_tuan4` chạy được. Toàn bộ test đạt. 49 test mới |
-| 6. Độ nhạy | chưa làm | | |
+| 6. Độ nhạy | xong | `dbe8574` | 4 phần độ nhạy, số đếm khớp mục 9. 5 test mới. Viết `them_g1` dạng vector cho nhanh, kết quả lệch 0 |
 | 7. Báo cáo kết quả | chưa làm | | |
 | 8. Trang giao diện | chưa làm | | |
 | 9. Kết thúc | chưa làm | | |
@@ -32,4 +32,4 @@ Trọng số mặc định, `eligible_v2`, tắt F. Số từ `data/processed/tu
 | Recent | 456 | 23 | C04 (+0,208) | P3 (+0,062) | P1 (+0,059) | không |
 | Needs Attention | 92 | 22 | C04 (+0,232) | P1 (+0,076) | C03 (+0,066) | không |
 | At Risk | 385 | 21 | C04 (+0,146) | P1 (+0,130) | P2 (+0,086) | P1 |
-| Inactive | 263 | 17 | P1 (+0,162) | C10 (+0,085) | P2 (+0,073) | không |
+| Inactive | 263 | 17 | P1 (+0,161) | C10 (+0,085) | P2 (+0,072) | không |
