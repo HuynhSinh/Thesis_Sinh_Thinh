@@ -17,7 +17,7 @@ Agent chạy theo `task-tu-dong.md`, đêm 22 rạng sáng 23/12/2026. File này
 | 4. Xếp hạng | xong | `834b58e` | Hạng, φ, khoảng PROMETHEE III lệch 0 so với file tham khảo. 36 test mới |
 | 5. Chia ngân sách | xong | `425fd67` | LP 3 mức ngân sách khớp mục 9. `python -m src.run_tuan4` chạy được. Toàn bộ test đạt. 49 test mới |
 | 6. Độ nhạy | xong | `dbe8574` | 4 phần độ nhạy, số đếm khớp mục 9. 5 test mới. Viết `them_g1` dạng vector cho nhanh, kết quả lệch 0 |
-| 7. Báo cáo kết quả | chưa làm | | |
+| 7. Báo cáo kết quả | xong | `6bd044c` | `docs/tuan-4-ket-qua.md`, số lấy từ CSV |
 | 8. Trang giao diện | chưa làm | | |
 | 9. Kết thúc | chưa làm | | |
 
