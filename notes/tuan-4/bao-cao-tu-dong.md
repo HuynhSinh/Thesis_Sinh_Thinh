@@ -10,7 +10,7 @@ Agent chạy theo `task-tu-dong.md`, đêm 22 rạng sáng 23/12/2026. File này
 
 | Bước | Trạng thái | Commit | Ghi chú |
 |---|---|---|---|
-| 0. Chuẩn bị | đang làm | | |
+| 0. Chuẩn bị | xong | `e2a0e3e` | 93 test cũ đạt. Script tham khảo khớp mục 9 của kế hoạch |
 | 1. Phân khúc | chưa làm | | |
 | 2. Ưu đãi | chưa làm | | |
 | 3. Ba tiêu chí | chưa làm | | |

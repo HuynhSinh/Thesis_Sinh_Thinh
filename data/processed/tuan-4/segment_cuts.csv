@@ -1,0 +1,7 @@
+﻿moc,bien,gia_tri,y_nghia,nhan
+r50,R,8.14864864864865,R <= mốc này được 3 điểm (ngày),PAPER
+r95,R,50.887878787878726,R <= mốc này được 2 điểm (ngày),PAPER
+f33,F,49.0,F <= mốc này được 1 điểm (lần mua),PAPER
+f66,F,115.0,"F <= max(f33 + 1, mốc này) được 2 điểm (lần mua)",PAPER
+m33,M,1274.5523083496093,M <= mốc này được 1 điểm (USD),PAPER
+m66,M,3270.2406738281256,M <= mốc này được 2 điểm (USD),PAPER
