@@ -23,7 +23,7 @@ Luồng: RFM 6 phân khúc → PROMETHEE II xếp hạng mọi ưu đãi **trong
 
 **Cô không chấp nhận, không dùng lại:** dữ liệu X5, KMeans 10 nhóm, gói 5k/10k/20k, 5 hạng RFM.
 
-**Code trong `src/`, `app/`, `tests/` hiện vẫn là luồng tuần 3** (5 hạng, S = R + F + 3M, gói 0,5/1/2 USD, PROMETHEE trên từng hộ). Dùng lại `promethee.py`, `dunnhumby.py`, `paths.py` và cách tổ chức. Không lấy phương pháp tuần 3 làm căn cứ. Chưa xóa cho đến khi luồng tuần 4 chạy được.
+**Trong repo có hai luồng.** Luồng tuần 4 là luồng đang dùng: chạy bằng `src/run_tuan4.py`, tham số `T4_*` trong `src/config.py`, trang số 8 của app, test `tests/test_tuan4_*.py`. Luồng tuần 3 (5 hạng, S = R + F + 3M, gói 0,5/1/2 USD, PROMETHEE trên từng hộ) vẫn giữ nguyên và chạy được, gồm `src/run_all.py`, trang 1 đến 7 và thanh bên. Không lấy phương pháp tuần 3 làm căn cứ. Chỉ xóa khi Sinh yêu cầu. Luồng tuần 4 còn dùng uplift từng hộ của tuần 3 (`data/processed/ho/hh_uplift.csv`) để chọn hộ trong mỗi phân khúc.
 
 ## Yêu cầu của cô
 
@@ -46,6 +46,8 @@ Luồng: RFM 6 phân khúc → PROMETHEE II xếp hạng mọi ưu đãi **trong
 | Cần | Đọc |
 |---|---|
 | Kế hoạch và công thức tuần 4 | `notes/tuan-4/ke-hoach-tuan-4.md` |
+| Kết quả tuần 4 | `docs/tuan-4-ket-qua.md` |
+| Việc còn lại, câu hỏi sau lần chạy tự động | `notes/tuan-4/bao-cao-tu-dong.md` |
 | Lý thuyết PROMETHEE | `notes/promethee.md` |
 | Causal ML, uplift | `notes/causal-ml-uplift.md` |
 | DSS, kiến trúc web | `notes/dss-hybrid.md` |
@@ -64,12 +66,19 @@ src/dunnhumby.py       Đọc Dunnhumby, đã đổi các cột giảm giá sang
 src/config.py          Mọi tham số
 src/paths.py           Mọi đường dẫn
 src/data_driven/       [Thịnh] uplift
-src/model_driven/      [Sinh] RFM, PROMETHEE, phân bổ
+src/run_tuan4.py       Chạy cả luồng tuần 4
+src/model_driven/      [Sinh] promethee.py dùng chung cho cả hai luồng. Tuần 4, theo thứ tự chạy:
+  segments_rfm6.py       6 phân khúc RFM
+  eligibility.py         Đọc, kiểm tra bộ ưu đãi, áp trần
+  evaluation.py          Ba tiêu chí. Có chỗ thay số của Thịnh (danh_gia_thay_the.csv)
+  rank_by_segment.py     PROMETHEE I, II, III trong từng phân khúc
+  allocate_lp.py         Quy hoạch tuyến tính chia ngân sách
+  sensitivity_segment.py Độ nhạy của ưu đãi hạng 1
 app/                   [Sinh] Streamlit. Không đặt tên thư mục con là "pages"
 tests/                 pytest
 data/raw/dunnhumby/                  8 CSV gốc, không commit
 data/interim/dunnhumby_thinh/        File của Thịnh, không commit. offer/ là bộ ưu đãi tuần 4
-data/processed/                      CSV tổng hợp, có commit
+data/processed/                      CSV tổng hợp, có commit. tuan-4/ là bảng của tuần 4
 data/processed/ho/, .../app/         Có household_key, không commit
 ```
 
@@ -77,6 +86,7 @@ data/processed/ho/, .../app/         Có household_key, không commit
 
 ```
 .venv\Scripts\python -m pytest tests -v
+.venv\Scripts\python -m src.run_tuan4               # luồng tuần 4, khoảng 1 phút. Thêm --tu 4 để chạy từ bước 4
 .venv\Scripts\python -m src.run_all                 # luồng tuần 3, khoảng 80 giây
 .venv\Scripts\streamlit run app/streamlit_app.py    # http://localhost:8501
 ```
