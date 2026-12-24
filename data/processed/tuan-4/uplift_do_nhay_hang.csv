@@ -1,0 +1,199 @@
+﻿phep_thu,cau_hinh,segment,offer_id,so_lan,tong_lan,giong_ban_chinh
+trong_so,,Champions,C04,30,66,
+trong_so,,Champions,C07,1,66,
+trong_so,,Champions,C11,10,66,
+trong_so,,Champions,C12,5,66,
+trong_so,,Champions,C15,20,66,
+trong_so,,Loyal,C04,30,66,
+trong_so,,Loyal,C07,1,66,
+trong_so,,Loyal,C11,15,66,
+trong_so,,Loyal,C12,5,66,
+trong_so,,Loyal,C15,15,66,
+trong_so,,Recent,C04,30,66,
+trong_so,,Recent,C07,1,66,
+trong_so,,Recent,C11,20,66,
+trong_so,,Recent,C12,5,66,
+trong_so,,Recent,C15,10,66,
+trong_so,,Needs Attention,C04,25,66,
+trong_so,,Needs Attention,C11,25,66,
+trong_so,,Needs Attention,C12,10,66,
+trong_so,,Needs Attention,C15,6,66,
+trong_so,,At Risk,C04,29,66,
+trong_so,,At Risk,C07,3,66,
+trong_so,,At Risk,C08,1,66,
+trong_so,,At Risk,C11,23,66,
+trong_so,,At Risk,C12,4,66,
+trong_so,,At Risk,C15,6,66,
+trong_so,,Inactive,C04,27,66,
+trong_so,,Inactive,C07,1,66,
+trong_so,,Inactive,C08,1,66,
+trong_so,,Inactive,C11,24,66,
+trong_so,,Inactive,C12,7,66,
+trong_so,,Inactive,C15,6,66,
+lay_mau_beta,,Champions,C02,14,200,
+lay_mau_beta,,Champions,C04,71,200,
+lay_mau_beta,,Champions,C06,1,200,
+lay_mau_beta,,Champions,C12,51,200,
+lay_mau_beta,,Champions,C14,57,200,
+lay_mau_beta,,Champions,C16,6,200,
+lay_mau_beta,,Loyal,C02,9,200,
+lay_mau_beta,,Loyal,C04,70,200,
+lay_mau_beta,,Loyal,C06,1,200,
+lay_mau_beta,,Loyal,C12,60,200,
+lay_mau_beta,,Loyal,C14,56,200,
+lay_mau_beta,,Loyal,C16,4,200,
+lay_mau_beta,,Recent,C02,5,200,
+lay_mau_beta,,Recent,C04,81,200,
+lay_mau_beta,,Recent,C06,1,200,
+lay_mau_beta,,Recent,C12,64,200,
+lay_mau_beta,,Recent,C14,46,200,
+lay_mau_beta,,Recent,C16,3,200,
+lay_mau_beta,,Needs Attention,C02,4,200,
+lay_mau_beta,,Needs Attention,C04,55,200,
+lay_mau_beta,,Needs Attention,C06,1,200,
+lay_mau_beta,,Needs Attention,C12,95,200,
+lay_mau_beta,,Needs Attention,C14,43,200,
+lay_mau_beta,,Needs Attention,C16,2,200,
+lay_mau_beta,,At Risk,C02,5,200,
+lay_mau_beta,,At Risk,C04,82,200,
+lay_mau_beta,,At Risk,C06,1,200,
+lay_mau_beta,,At Risk,C12,73,200,
+lay_mau_beta,,At Risk,C14,39,200,
+lay_mau_beta,,Inactive,C02,12,200,
+lay_mau_beta,,Inactive,C04,61,200,
+lay_mau_beta,,Inactive,C06,1,200,
+lay_mau_beta,,Inactive,C12,83,200,
+lay_mau_beta,,Inactive,C14,41,200,
+lay_mau_beta,,Inactive,C16,2,200,
+cau_hinh,bản chính,Champions,C04,1,1,1
+cau_hinh,bản chính,Loyal,C04,1,1,1
+cau_hinh,bản chính,Recent,C04,1,1,1
+cau_hinh,bản chính,Needs Attention,C12,1,1,1
+cau_hinh,bản chính,At Risk,C04,1,1,1
+cau_hinh,bản chính,Inactive,C12,1,1,1
+cau_hinh,cửa sổ 39 ngày,Champions,C12,1,1,0.9641025641
+cau_hinh,cửa sổ 39 ngày,Loyal,C12,1,1,0.9641025641
+cau_hinh,cửa sổ 39 ngày,Recent,C12,1,1,0.9641025641
+cau_hinh,cửa sổ 39 ngày,Needs Attention,C12,1,1,0.9641025641
+cau_hinh,cửa sổ 39 ngày,At Risk,C12,1,1,0.9641025641
+cau_hinh,cửa sổ 39 ngày,Inactive,C04,1,1,0.9641025641
+cau_hinh,cửa sổ 56 ngày,Champions,C04,1,1,0.9765567766
+cau_hinh,cửa sổ 56 ngày,Loyal,C04,1,1,0.9765567766
+cau_hinh,cửa sổ 56 ngày,Recent,C12,1,1,0.9765567766
+cau_hinh,cửa sổ 56 ngày,Needs Attention,C12,1,1,0.9765567766
+cau_hinh,cửa sổ 56 ngày,At Risk,C12,1,1,0.9765567766
+cau_hinh,cửa sổ 56 ngày,Inactive,C04,1,1,0.9765567766
+cau_hinh,p nhân 0.5,Champions,C12,1,1,0.9824175824
+cau_hinh,p nhân 0.5,Loyal,C12,1,1,0.9824175824
+cau_hinh,p nhân 0.5,Recent,C12,1,1,0.9824175824
+cau_hinh,p nhân 0.5,Needs Attention,C12,1,1,0.9824175824
+cau_hinh,p nhân 0.5,At Risk,C12,1,1,0.9824175824
+cau_hinh,p nhân 0.5,Inactive,C12,1,1,0.9824175824
+cau_hinh,p nhân 2,Champions,C04,1,1,1
+cau_hinh,p nhân 2,Loyal,C04,1,1,1
+cau_hinh,p nhân 2,Recent,C04,1,1,1
+cau_hinh,p nhân 2,Needs Attention,C12,1,1,1
+cau_hinh,p nhân 2,At Risk,C04,1,1,1
+cau_hinh,p nhân 2,Inactive,C12,1,1,1
+cau_hinh,"chạy riêng từng phân khúc, ngưỡng chung",Champions,C04,1,1,1
+cau_hinh,"chạy riêng từng phân khúc, ngưỡng chung",Loyal,C04,1,1,1
+cau_hinh,"chạy riêng từng phân khúc, ngưỡng chung",Recent,C04,1,1,1
+cau_hinh,"chạy riêng từng phân khúc, ngưỡng chung",Needs Attention,C12,1,1,1
+cau_hinh,"chạy riêng từng phân khúc, ngưỡng chung",At Risk,C04,1,1,1
+cau_hinh,"chạy riêng từng phân khúc, ngưỡng chung",Inactive,C12,1,1,1
+cau_hinh,"chạy riêng từng phân khúc, ngưỡng riêng",Champions,C12,1,1,0.8446886447
+cau_hinh,"chạy riêng từng phân khúc, ngưỡng riêng",Loyal,C12,1,1,0.8446886447
+cau_hinh,"chạy riêng từng phân khúc, ngưỡng riêng",Recent,C12,1,1,0.8446886447
+cau_hinh,"chạy riêng từng phân khúc, ngưỡng riêng",Needs Attention,C12,1,1,0.8446886447
+cau_hinh,"chạy riêng từng phân khúc, ngưỡng riêng",At Risk,C12,1,1,0.8446886447
+cau_hinh,"chạy riêng từng phân khúc, ngưỡng riêng",Inactive,C12,1,1,0.8446886447
+cau_hinh,beta: chi_GB,Champions,C04,1,1,0.9787545788
+cau_hinh,beta: chi_GB,Loyal,C04,1,1,0.9787545788
+cau_hinh,beta: chi_GB,Recent,C04,1,1,0.9787545788
+cau_hinh,beta: chi_GB,Needs Attention,C12,1,1,0.9787545788
+cau_hinh,beta: chi_GB,At Risk,C04,1,1,0.9787545788
+cau_hinh,beta: chi_GB,Inactive,C04,1,1,0.9787545788
+cau_hinh,beta: chi_ET,Champions,C04,1,1,0.9765567766
+cau_hinh,beta: chi_ET,Loyal,C04,1,1,0.9765567766
+cau_hinh,beta: chi_ET,Recent,C04,1,1,0.9765567766
+cau_hinh,beta: chi_ET,Needs Attention,C04,1,1,0.9765567766
+cau_hinh,beta: chi_ET,At Risk,C04,1,1,0.9765567766
+cau_hinh,beta: chi_ET,Inactive,C04,1,1,0.9765567766
+cau_hinh,beta: chi_LA,Champions,C12,1,1,0.9326007326
+cau_hinh,beta: chi_LA,Loyal,C12,1,1,0.9326007326
+cau_hinh,beta: chi_LA,Recent,C12,1,1,0.9326007326
+cau_hinh,beta: chi_LA,Needs Attention,C12,1,1,0.9326007326
+cau_hinh,beta: chi_LA,At Risk,C12,1,1,0.9326007326
+cau_hinh,beta: chi_LA,Inactive,C12,1,1,0.9326007326
+cau_hinh,beta: tru_trung_binh_WG,Champions,C04,1,1,0.7457875458
+cau_hinh,beta: tru_trung_binh_WG,Loyal,C04,1,1,0.7457875458
+cau_hinh,beta: tru_trung_binh_WG,Recent,C04,1,1,0.7457875458
+cau_hinh,beta: tru_trung_binh_WG,Needs Attention,C04,1,1,0.7457875458
+cau_hinh,beta: tru_trung_binh_WG,At Risk,C04,1,1,0.7457875458
+cau_hinh,beta: tru_trung_binh_WG,Inactive,C04,1,1,0.7457875458
+cau_hinh,beta: tong_3_tuan,Champions,C12,1,1,0.7516483516
+cau_hinh,beta: tong_3_tuan,Loyal,C12,1,1,0.7516483516
+cau_hinh,beta: tong_3_tuan,Recent,C12,1,1,0.7516483516
+cau_hinh,beta: tong_3_tuan,Needs Attention,C12,1,1,0.7516483516
+cau_hinh,beta: tong_3_tuan,At Risk,C12,1,1,0.7516483516
+cau_hinh,beta: tong_3_tuan,Inactive,C12,1,1,0.7516483516
+cau_hinh,beta: tong_5_tuan,Champions,C04,1,1,0.3084249084
+cau_hinh,beta: tong_5_tuan,Loyal,C04,1,1,0.3084249084
+cau_hinh,beta: tong_5_tuan,Recent,C04,1,1,0.3084249084
+cau_hinh,beta: tong_5_tuan,Needs Attention,C04,1,1,0.3084249084
+cau_hinh,beta: tong_5_tuan,At Risk,C04,1,1,0.3084249084
+cau_hinh,beta: tong_5_tuan,Inactive,C04,1,1,0.3084249084
+cau_hinh,beta: do_bang_so_ho_mua,Champions,C01,1,1,0.02857142857
+cau_hinh,beta: do_bang_so_ho_mua,Loyal,C01,1,1,0.02857142857
+cau_hinh,beta: do_bang_so_ho_mua,Recent,C01,1,1,0.02857142857
+cau_hinh,beta: do_bang_so_ho_mua,Needs Attention,C01,1,1,0.02857142857
+cau_hinh,beta: do_bang_so_ho_mua,At Risk,C01,1,1,0.02857142857
+cau_hinh,beta: do_bang_so_ho_mua,Inactive,C01,1,1,0.02857142857
+cau_hinh,beta: do_bang_so_luong,Champions,C12,1,1,0.9157509158
+cau_hinh,beta: do_bang_so_luong,Loyal,C12,1,1,0.9157509158
+cau_hinh,beta: do_bang_so_luong,Recent,C12,1,1,0.9157509158
+cau_hinh,beta: do_bang_so_luong,Needs Attention,C12,1,1,0.9157509158
+cau_hinh,beta: do_bang_so_luong,At Risk,C12,1,1,0.9157509158
+cau_hinh,beta: do_bang_so_luong,Inactive,C12,1,1,0.9157509158
+cau_hinh,beta: trong_so_deu,Champions,C12,1,1,0.8322344322
+cau_hinh,beta: trong_so_deu,Loyal,C12,1,1,0.8322344322
+cau_hinh,beta: trong_so_deu,Recent,C12,1,1,0.8322344322
+cau_hinh,beta: trong_so_deu,Needs Attention,C12,1,1,0.8322344322
+cau_hinh,beta: trong_so_deu,At Risk,C12,1,1,0.8322344322
+cau_hinh,beta: trong_so_deu,Inactive,C12,1,1,0.8322344322
+cau_hinh,beta: trong_so_phuong_sai,Champions,C12,1,1,0.956043956
+cau_hinh,beta: trong_so_phuong_sai,Loyal,C12,1,1,0.956043956
+cau_hinh,beta: trong_so_phuong_sai,Recent,C12,1,1,0.956043956
+cau_hinh,beta: trong_so_phuong_sai,Needs Attention,C12,1,1,0.956043956
+cau_hinh,beta: trong_so_phuong_sai,At Risk,C12,1,1,0.956043956
+cau_hinh,beta: trong_so_phuong_sai,Inactive,C12,1,1,0.956043956
+cau_hinh,beta: trung_binh_theo_doanh_so,Champions,C04,1,1,0.8813186813
+cau_hinh,beta: trung_binh_theo_doanh_so,Loyal,C04,1,1,0.8813186813
+cau_hinh,beta: trung_binh_theo_doanh_so,Recent,C04,1,1,0.8813186813
+cau_hinh,beta: trung_binh_theo_doanh_so,Needs Attention,C04,1,1,0.8813186813
+cau_hinh,beta: trung_binh_theo_doanh_so,At Risk,C04,1,1,0.8813186813
+cau_hinh,beta: trung_binh_theo_doanh_so,Inactive,C04,1,1,0.8813186813
+cau_hinh,beta: ca_nhom_hang,Champions,C04,1,1,0.9091575092
+cau_hinh,beta: ca_nhom_hang,Loyal,C04,1,1,0.9091575092
+cau_hinh,beta: ca_nhom_hang,Recent,C04,1,1,0.9091575092
+cau_hinh,beta: ca_nhom_hang,Needs Attention,C04,1,1,0.9091575092
+cau_hinh,beta: ca_nhom_hang,At Risk,C04,1,1,0.9091575092
+cau_hinh,beta: ca_nhom_hang,Inactive,C04,1,1,0.9091575092
+cau_hinh,beta: beta_khi_bo_nhom_do,Champions,C04,1,1,0.8717948718
+cau_hinh,beta: beta_khi_bo_nhom_do,Loyal,C04,1,1,0.8717948718
+cau_hinh,beta: beta_khi_bo_nhom_do,Recent,C04,1,1,0.8717948718
+cau_hinh,beta: beta_khi_bo_nhom_do,Needs Attention,C04,1,1,0.8717948718
+cau_hinh,beta: beta_khi_bo_nhom_do,At Risk,C04,1,1,0.8717948718
+cau_hinh,beta: beta_khi_bo_nhom_do,Inactive,C04,1,1,0.8717948718
+cau_hinh,beta: riêng từng phân khúc,Champions,C04,1,1,0.8593406593
+cau_hinh,beta: riêng từng phân khúc,Loyal,C14,1,1,0.8593406593
+cau_hinh,beta: riêng từng phân khúc,Recent,C04,1,1,0.8593406593
+cau_hinh,beta: riêng từng phân khúc,Needs Attention,C12,1,1,0.8593406593
+cau_hinh,beta: riêng từng phân khúc,At Risk,C04,1,1,0.8593406593
+cau_hinh,beta: riêng từng phân khúc,Inactive,C14,1,1,0.8593406593
+cau_hinh,"beta: riêng từng phân khúc, tính lại q và p",Champions,C11,1,1,0.4783882784
+cau_hinh,"beta: riêng từng phân khúc, tính lại q và p",Loyal,C11,1,1,0.4783882784
+cau_hinh,"beta: riêng từng phân khúc, tính lại q và p",Recent,C11,1,1,0.4783882784
+cau_hinh,"beta: riêng từng phân khúc, tính lại q và p",Needs Attention,C12,1,1,0.4783882784
+cau_hinh,"beta: riêng từng phân khúc, tính lại q và p",At Risk,C11,1,1,0.4783882784
+cau_hinh,"beta: riêng từng phân khúc, tính lại q và p",Inactive,C12,1,1,0.4783882784
