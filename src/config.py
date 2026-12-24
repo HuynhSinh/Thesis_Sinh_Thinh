@@ -116,3 +116,49 @@ T4_NGAN_SACH = (0.25, 0.50, 0.75)  # TAM: kịch bản, tỷ lệ của chi phí
 T4_BUOC_TRONG_SO = 10              # lưới trọng số bước 1/10 -> 66 bộ
 T4_TY_LE_TUAN_THU = (0.70, 0.50)   # đổi mốc 85% số tuần
 T4_SO_LAN_LAY_MAU = 200            # lấy mẫu beta theo sai số chuẩn. PAPER: Krinsky & Robb (1986). Số lần: TAM
+
+
+# ====================================================================================================================
+# TUẦN 4, luồng uplift: Double ML -> PROMETHEE I, II, III chạy chung mọi phân khúc -> PROMETHEE V chia ngân sách
+# Công thức và căn cứ: notes/tuan-4/ke-hoach-data-driven.md. Dùng lại T4_SEG, T4_NHOM_9, T4_W, T4_TY_LE_TUAN, T4_CUA_SO,
+# T4_SO_LAN_LAY_MAU và SEED ở trên.
+# ====================================================================================================================
+
+# ---------------------------------------------------------------- Double ML (data-driven)
+T4U_SO_PHAN = 5                # PAPER: Chernozhukov và cộng sự (2018), Remark 3.1: 4 hoặc 5 phần tốt hơn 2
+T4U_SO_LAN_CHIA = 11           # PAPER: gộp nhiều lần chia bằng trung vị, Definition 3.3 của bài trên. Số lần (11): TAM, chọn
+#                                số lẻ để trung vị là một lần chia có thật
+T4U_MO_HINH = ("GB", "ET", "LA")  # PAPER: Clarke & Polselli (2026) khuyên kết hợp nhiều mô hình học
+T4U_THAM_SO_HOC = {            # TAM: siêu tham số của ba mô hình học
+    "GB": dict(max_iter=150, learning_rate=0.06, max_leaf_nodes=15, min_samples_leaf=100),   # HistGradientBoosting
+    "ET": dict(n_estimators=100, min_samples_leaf=20, max_features=0.7),                     # ExtraTrees
+    "LA": dict(alpha=1e-4, max_iter=20000),                                                  # Lasso
+}
+T4U_T_NGUONG = 1.96            # PAPER: Athey & Imbens (2017), mức ý nghĩa 5% hai phía, dùng cho uplift và cho giả dược
+T4U_MUC_GIAM = (0.10, 0.20)    # PAPER + DATA: dải 10-20%, mục 2.3 của kế hoạch
+T4U_KHOI_DOC = 2_000_000       # số dòng mỗi khối khi đọc causal_data.csv, không ảnh hưởng kết quả
+T4U_COT_PK = [f"ty_{k}" for k in range(len(T4_SEG))]  # tỷ lệ của từng phân khúc trong lượng mua, theo thứ tự T4_SEG
+# Các cách làm khác, chỉ để xem beta đổi thế nào
+T4U_SO_TUAN_CONG_DON = (3, 5)  # PAPER: van Heerde, Leeflang & Wittink (2000), mua trữ
+T4U_TY_LE_TUAN_THU = (0.70, 0.95)  # TAM: đổi mốc 85% số tuần
+T4U_SE_TOI_DA = 1.5            # TAM: bỏ nhóm hàng nhỏ có sai số chuẩn từ 1,5 trở lên khi lấy trung bình theo doanh số
+
+# ---------------------------------------------------------------- Ba tiêu chí và PROMETHEE (model-driven)
+T4U_TIEU_CHI = ["uplift", "chi_phi", "phu_hop"]  # PAPER: Rajković và cộng sự (2020), trọng số T4_W
+T4U_HUONG = ["max", "min", "max"]
+T4U_TEN_TIEU_CHI = {"uplift": "Uplift", "chi_phi": "Chi phí", "phu_hop": "Độ phù hợp"}
+T4U_TEN_NHOM = {"Produce": "Rau quả", "Meat & Seafood": "Thịt, hải sản", "Deli & Bakery": "Deli, bánh",
+                "Drug GM & Beauty": "Chăm sóc cá nhân", "Beverages": "Đồ uống", "Dairy & Eggs": "Sữa trứng",
+                "Frozen": "Đông lạnh", "Snacks & Sweets": "Bánh kẹo, ăn vặt", "Other grocery": "Hàng khô khác"}
+# Có ý kiến chuyên gia thì điền {"uplift": (q, p), "chi_phi": (q, p), "phu_hop": (q, p)}. None: q, p = chênh lệch nhỏ nhất, lớn nhất,
+# PAPER: Podvezko & Podviezko (2010)
+T4U_NGUONG_CHUYEN_GIA = None
+T4U_SO_MUC_B = 5               # số mức ngân sách cách đều, chỉ để minh họa trong báo cáo: ngân sách là số người dùng nhập
+
+# ---------------------------------------------------------------- Độ nhạy của hạng
+T4U_CUA_SO_THU = (39, 56)      # TAM: đổi cửa sổ 112 ngày
+T4U_NHAN_P = (0.5, 2)          # TAM: nhân ngưỡng p
+# Các cột của uplift_do_nhay_beta.csv được đem xếp hạng lại
+T4U_BETA_THU = ("chi_GB", "chi_ET", "chi_LA", "tru_trung_binh_WG", "tong_3_tuan", "tong_5_tuan", "do_bang_so_ho_mua",
+                "do_bang_so_luong", "trong_so_deu", "trong_so_phuong_sai", "trung_binh_theo_doanh_so", "ca_nhom_hang",
+                "beta_khi_bo_nhom_do")

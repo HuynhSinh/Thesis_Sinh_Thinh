@@ -10,7 +10,7 @@ Bắt đầu 24/12/2026, nhánh `tuan-4-uplift` (tạo từ `tuan-4`, commit `cd
 
 | Bước | Nội dung | Trạng thái | Commit | Ghi chú |
 |---|---|---|---|---|
-| 0 | Chuẩn bị, mốc test, bản chuẩn | xong | `Tuần 4 uplift, bước 0` | 222 test cũ đạt. Script tham khảo ra 976 nhóm hàng nhỏ, 88.918 dòng, mọi số khớp mục 4 của kế hoạch. Chạy mất 1.361 giây |
+| 0 | Chuẩn bị, mốc test, bản chuẩn | xong | `9917eff` | 222 test cũ đạt. Script tham khảo ra 976 nhóm hàng nhỏ, 88.918 dòng, mọi số khớp mục 4 của kế hoạch. Chạy mất 1.361 giây |
 | 1 | Bảng tuần | chưa làm | | |
 | 2 | Double ML | chưa làm | | |
 | 3 | Đánh giá và PROMETHEE | chưa làm | | |

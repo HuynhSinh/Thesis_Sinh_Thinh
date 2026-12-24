@@ -11,6 +11,7 @@ DATA_HO = DATA_PROCESSED / "ho"                        # kết quả TỪNG HỘ
 DATA_APP = DATA_PROCESSED / "app"                      # dữ liệu cho giao diện (có household_key) - gitignore
 DATA_T4 = DATA_PROCESSED / "tuan-4"                    # bảng tổng hợp tuần 4, không có household_key - được commit
 DATA_T4_TAM = ROOT / "data" / "interim" / "tuan-4"     # file trung gian tuần 4 (gần như file của Thịnh) - gitignore
+DATA_T4_NHANH = DATA_T4_TAM / "nhanh"                  # đầu ra của src.run_uplift --nhanh, chỉ để thử luồng - gitignore
 FIGURES = ROOT / "outputs" / "figures"
 
 
