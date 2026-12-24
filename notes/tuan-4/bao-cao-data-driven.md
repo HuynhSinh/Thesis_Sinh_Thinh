@@ -4,7 +4,11 @@ Bắt đầu 24/12/2026, nhánh `tuan-4-uplift` (tạo từ `tuan-4`, commit `cd
 
 ## 1. Tóm tắt
 
-Đang chạy.
+- **Xong đủ bước 0 đến 7**, chưa push, chưa merge. Phương pháp giữ đúng như kế hoạch.
+- **Kết quả:** đo được uplift cho 7 trong 9 nhóm hàng (loại đồ uống và hàng khô khác vì trượt giả dược). Với trọng số Rajković, giảm 20% thịt, hải sản (C04) đứng hạng 1 theo PROMETHEE II ở 4 phân khúc, giảm 20% sữa trứng (C12) ở 2 phân khúc.
+- **Điều cần nhớ nhất:** C04 và C12 gần như ngang nhau. PROMETHEE III coi hai ưu đãi này là ngang hạng ở cả 6 phân khúc.
+- **So với kế hoạch:** 7 bảng CSV của code mới trùng với script tham khảo chạy trên máy này, và khớp mục 4 của kế hoạch. Chỉ có một câu trong kế hoạch ghi sai số (mục 4, ý 8).
+- **Cần làm trước khi push:** hỏi Thịnh, vì CSV đã commit có mã và mức giảm trong bộ ưu đãi của Thịnh.
 
 ## 2. Bảng trạng thái
 
@@ -16,14 +20,14 @@ Bắt đầu 24/12/2026, nhánh `tuan-4-uplift` (tạo từ `tuan-4`, commit `cd
 | 3 | Đánh giá và PROMETHEE | xong | `eb1a508` | Ba CSV trùng bản chuẩn, tổng φ = −1e-10. Phải lưu thêm β đủ chữ số, vì đọc β từ CSV đã làm tròn thì q lệch 6e-6 |
 | 4 | Độ nhạy, lệnh `run_uplift` | xong | `448f298` | CSV độ nhạy trùng bản chuẩn. Bản đủ chạy 1.201 giây, `--nhanh` 105 giây |
 | 5 | Báo cáo kết quả | xong | `a6f48f8` | Đủ 12 mục. Mọi bảng số đã dò lại với CSV bằng code |
-| 6 | Trang giao diện | xong |  | Đã mở trên trình duyệt với số thật: đổi trọng số, phân khúc, ngân sách đều chạy, cả nền sáng và nền tối |
-| 7 | Chạy lại từ đầu, hoàn thiện | chưa làm | | |
+| 6 | Trang giao diện | xong | `9bb22a5` | Đã mở trên trình duyệt với số thật: đổi trọng số, phân khúc, ngân sách đều chạy, cả nền sáng và nền tối |
+| 7 | Chạy lại từ đầu, hoàn thiện | xong | commit cuối của nhánh | Chạy lại bản đủ từ đầu hết 1.176 giây, không CSV nào đổi. 269 test đạt. Đã cập nhật CLAUDE.MD, cau-hoi-mo.md, tuan-4-ket-qua.md |
 
 ## 3. Kết quả
 
 Bản đầy đủ, có nguồn và cách tính từng con số: `docs/tuan-4-uplift-ket-qua.md`.
 
-**Uplift theo nhóm hàng** (giữ khi |t| > 1,96 và |giả dược t| < 1,96)
+**Uplift theo nhóm hàng** (giữ khi β âm, |t| > 1,96 và |giả dược t| < 1,96)
 
 | Nhóm hàng | β (sai số) | Giả dược t | Mua thêm khi giảm 10% | Mua thêm khi giảm 20% | Giữ |
 |---|---|---|---|---|---|
@@ -67,7 +71,7 @@ Bản đầy đủ, có nguồn và cách tính từng con số: `docs/tuan-4-up
 5. **Ba nhóm qua giả dược sát ngưỡng:** chăm sóc cá nhân (t = −1,82), đông lạnh (−1,79), sữa trứng (1,70, đạt ở 10 trong 11 lần chia mẫu). C12 thuộc nhóm sữa trứng.
 6. **Mua trữ:** tính cả 5 tuần thì uplift của sữa trứng còn hơn một nửa bản chính, thịt và hải sản không giảm.
 7. **Giả định lớn nhất, `TAM`:** uplift đo từ giảm giá thẻ công khai, còn hệ thống gửi ưu đãi riêng.
-8. **Một chỗ khác kế hoạch.** Kế hoạch (mục 4.2) viết cộng 3 tuần thì "không nhóm nào giảm quá 12%". Bảng số của chính kế hoạch và bản chạy trên máy này đều cho đông lạnh giảm 16% (β từ −1,54 còn −1,30). Mọi con số khác khớp kế hoạch.
+8. **Một chỗ khác kế hoạch.** Kế hoạch (mục 4.2) viết cộng 3 tuần thì "không nhóm nào giảm quá 12%". Bảng số của chính kế hoạch và bản chạy trên máy này đều cho đông lạnh giảm 16% (β từ −1,54 còn −1,30). Mọi con số khác khớp kế hoạch. Bản đủ chạy khoảng 20 phút trên máy này, kế hoạch ước 10 đến 12 phút.
 
 ## 5. Agent tự quyết định
 
@@ -100,7 +104,7 @@ Không đổi phương pháp, ngưỡng, trọng số hay cách chia mẫu.
 
 ## 7. Test và cách chạy lại
 
-Test của luồng uplift: 47 đạt. Toàn bộ test chạy lại ở bước 7.
+Toàn bộ **269 test đạt**: 222 test cũ và 47 test mới của luồng uplift (chia 4 phần chạy song song thì hết khoảng 1 phút, chạy một lệnh như dưới đây thì lâu hơn).
 
 ```
 .venv\Scripts\python -m pytest tests -v

@@ -7,12 +7,10 @@
 ## A. Cần nhóm chốt (ảnh hưởng đến cả thiết kế)
 
 **Q3. PROMETHEE V là phần chính hay chỉ là hướng mở rộng?**
-- [Sinh] (tr. 10) coi là phần chính; [KLC] (tr. 2) coi là mở rộng.
-- 💡 Claude đề xuất đưa vào phần chính. Lý do: phân bổ lần lượt theo hạng bỏ qua chi phí, trong khi bài toán 0–1 nhỏ giải gần như tức thì.
+- **Đã có lời đáp (25/12/2026):** là phần chính, dùng để chia ngân sách trong luồng uplift tuần 4. Xem mục 3.9 của [ke-hoach-data-driven.md](tuan-4/ke-hoach-data-driven.md) và `src/model_driven/promethee_chung.py`.
 
 **Q4. Trong PROMETHEE V, xử lý các phương án có $\phi<0$ thế nào?**
-- Vì $\sum\phi=0$, bài toán $\max\sum\phi x$ không bao giờ chọn phương án có $\phi<0$, kể cả khi ngân sách còn thừa (xem [promethee.md](promethee.md) mục 6).
-- Các hướng có thể chọn: so sánh với phương án "Không tặng" của từng phân khúc; thêm ràng buộc tiêu tối thiểu một phần ngân sách; hoặc chấp nhận hành vi này và giải thích trong báo cáo.
+- **Đã có lời đáp (25/12/2026):** mỗi phân khúc nhận **đúng 1** ưu đãi, nên phương án có $\phi<0$ vẫn được chọn khi cần. Ví dụ Inactive: mọi ưu đãi đều có $\phi<0$, mô hình vẫn chọn một ưu đãi cho phân khúc này.
 
 ## B. Cần hỏi cô
 
@@ -31,7 +29,8 @@
 
 **Q15.** Nguồn cho phân loại Persuadables / Sure Things / Lost Causes / Sleeping Dogs ([W1], tr. 3).
 
-**Q16.** Nguồn cho các meta-learner (S, T, X, DR), Class Transformation, Uplift Tree/Forest và định nghĩa Qini/AUUC. Gợi ý: các tài liệu [1], [10], [15] trong danh mục tham khảo của Albert-Goldenberg.
+**Q16.** Nguồn cho các meta-learner và định nghĩa Qini/AUUC.
+- *Cập nhật 25/12/2026:* đã có nguồn cho X-learner (Künzel và cộng sự 2019) và DR-learner (Kennedy 2023), xem mục 6 của [ke-hoach-data-driven.md](tuan-4/ke-hoach-data-driven.md). **Còn thiếu bài gốc cho Qini** (thường dẫn Radcliffe 2007, chưa mở được bản gốc). Chưa tìm nguồn cho S-learner, T-learner, Class Transformation, Uplift Tree/Forest: chỉ cần nếu khóa luận có nhắc tới.
 
 **Q17.** Nguồn cho bảng so sánh ELECTRE và PROMETHEE, và cách phân loại MCDA thành trường phái "hàm giá trị" và "outranking" ([Sinh], tr. 4).
 

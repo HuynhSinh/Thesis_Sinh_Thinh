@@ -1,5 +1,7 @@
 # Kết quả tuần 4: xếp hạng ưu đãi cho từng phân khúc khách hàng
 
+> **Bản cũ.** Hiệu quả trong file này chưa tách tác động của trưng bày và tờ rơi. Bản đang dùng: [tuan-4-uplift-ket-qua.md](tuan-4-uplift-ket-qua.md).
+
 Nhóm: Sinh (model-driven), Thịnh (data-driven) · Ngày 23/12/2026
 
 Mọi con số trong file này lấy từ các bảng trong `data/processed/tuan-4/`, do lệnh `python -m src.run_tuan4` sinh ra. Mỗi số có một nhãn căn cứ:
