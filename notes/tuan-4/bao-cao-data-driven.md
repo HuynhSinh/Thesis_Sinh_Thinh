@@ -15,8 +15,8 @@ Bắt đầu 24/12/2026, nhánh `tuan-4-uplift` (tạo từ `tuan-4`, commit `cd
 | 2 | Double ML | xong | `57c7831` | Ba CSV khớp bản chuẩn từng chữ số. Giữ 7 trong 9 nhóm hàng, đúng như kế hoạch. Chạy 1.128 giây |
 | 3 | Đánh giá và PROMETHEE | xong | `eb1a508` | Ba CSV trùng bản chuẩn, tổng φ = −1e-10. Phải lưu thêm β đủ chữ số, vì đọc β từ CSV đã làm tròn thì q lệch 6e-6 |
 | 4 | Độ nhạy, lệnh `run_uplift` | xong | `448f298` | CSV độ nhạy trùng bản chuẩn. Bản đủ chạy 1.201 giây, `--nhanh` 105 giây |
-| 5 | Báo cáo kết quả | xong |  | Đủ 12 mục. Mọi bảng số đã dò lại với CSV bằng code |
-| 6 | Trang giao diện | chưa làm | | |
+| 5 | Báo cáo kết quả | xong | `a6f48f8` | Đủ 12 mục. Mọi bảng số đã dò lại với CSV bằng code |
+| 6 | Trang giao diện | xong |  | Đã mở trên trình duyệt với số thật: đổi trọng số, phân khúc, ngân sách đều chạy, cả nền sáng và nền tối |
 | 7 | Chạy lại từ đầu, hoàn thiện | chưa làm | | |
 
 ## 3. Kết quả

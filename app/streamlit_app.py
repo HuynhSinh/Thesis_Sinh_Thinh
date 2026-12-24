@@ -2,7 +2,7 @@
 
     .venv\\Scripts\\streamlit run app/streamlit_app.py      (hoặc bấm đúp run_app.bat)
 
-File chính: cấu hình trang, thanh bên tham số (dùng chung cho mọi trang) và danh sách 8 trang trong app/trang/ (không đặt tên "pages" để Streamlit không bật chế độ đa trang cũ).
+File chính: cấu hình trang, thanh bên tham số (dùng chung cho mọi trang) và danh sách 9 trang trong app/trang/ (không đặt tên "pages" để Streamlit không bật chế độ đa trang cũ).
 """
 import sys
 from pathlib import Path
@@ -25,6 +25,7 @@ pg = st.navigation([
     st.Page(TRANG / "5_phan_bo.py", title="Phân bổ", icon="💰"),
     st.Page(TRANG / "6_do_nhay.py", title="Độ nhạy", icon="📈"),
     st.Page(TRANG / "7_kiem_chung_rfm.py", title="Kiểm chứng RFM", icon="✅"),
-    st.Page(TRANG / "8_xep_hang_uu_dai.py", title="Xếp hạng ưu đãi (tuần 4)", icon="🎁"),
+    st.Page(TRANG / "8_xep_hang_uu_dai.py", title="Xếp hạng ưu đãi (bản cũ)", icon="🎁"),
+    st.Page(TRANG / "9_uplift_promethee.py", title="Uplift và xếp hạng ưu đãi", icon="📐"),
 ])
 pg.run()
