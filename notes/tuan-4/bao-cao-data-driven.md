@@ -14,8 +14,8 @@ Bắt đầu 24/12/2026, nhánh `tuan-4-uplift` (tạo từ `tuan-4`, commit `cd
 | 1 | Bảng tuần | xong | `481861f` | 976 nhóm hàng nhỏ, 88.918 dòng sau khi lọc 85%, đúng như kế hoạch. Chạy 30 giây |
 | 2 | Double ML | xong | `57c7831` | Ba CSV khớp bản chuẩn từng chữ số. Giữ 7 trong 9 nhóm hàng, đúng như kế hoạch. Chạy 1.128 giây |
 | 3 | Đánh giá và PROMETHEE | xong | `eb1a508` | Ba CSV trùng bản chuẩn, tổng φ = −1e-10. Phải lưu thêm β đủ chữ số, vì đọc β từ CSV đã làm tròn thì q lệch 6e-6 |
-| 4 | Độ nhạy, lệnh `run_uplift` | xong |  | CSV độ nhạy trùng bản chuẩn. Bản đủ chạy 1.201 giây, `--nhanh` 105 giây |
-| 5 | Báo cáo kết quả | chưa làm | | |
+| 4 | Độ nhạy, lệnh `run_uplift` | xong | `448f298` | CSV độ nhạy trùng bản chuẩn. Bản đủ chạy 1.201 giây, `--nhanh` 105 giây |
+| 5 | Báo cáo kết quả | xong |  | Đủ 12 mục. Mọi bảng số đã dò lại với CSV bằng code |
 | 6 | Trang giao diện | chưa làm | | |
 | 7 | Chạy lại từ đầu, hoàn thiện | chưa làm | | |
 
@@ -32,7 +32,7 @@ Bản đầy đủ, có nguồn và cách tính từng con số: `docs/tuan-4-up
 | Deli, bánh | −1,24 (0,18) | −0,85 | 14,0% | 31,9% | Có |
 | Chăm sóc cá nhân | −0,83 (0,10) | −1,82 | 9,1% | 20,3% | Có |
 | Đồ uống | −2,37 (0,58) | **2,30** | 28,4% | 69,9% | **Không** |
-| Sữa trứng | −1,62 (0,19) | 1,70 | 18,6% | 43,6% | Có |
+| Sữa trứng | −1,62 (0,20) | 1,70 | 18,6% | 43,6% | Có |
 | Đông lạnh | −1,54 (0,21) | −1,79 | 17,7% | 41,1% | Có |
 | Bánh kẹo, ăn vặt | −1,49 (0,14) | 0,05 | 17,0% | 39,5% | Có |
 | Hàng khô khác | −0,74 (0,08) | **−4,37** | 8,1% | 18,0% | **Không** |
