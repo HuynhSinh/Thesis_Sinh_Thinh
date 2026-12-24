@@ -1,0 +1,4 @@
+﻿thong_so,gia_tri,nhan,y_nghia
+ngay_dot,39,DATA,"số ngày một đợt ưu đãi = trung vị độ dài các chiến dịch, làm tròn lên"
+so_chien_dich,30,DATA,số chiến dịch trong campaign_desc.csv
+cua_so,112,TAM,"cửa sổ gần đây (ngày), lấy theo file ưu đãi"
